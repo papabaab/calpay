@@ -1,0 +1,586 @@
+{
+  "@@locale": "fr",
+  "navCashflow": "Cashflow",
+  "navAccounts": "Comptes",
+  "navPlan": "Prévoir",
+  "navAssistant": "Assistant",
+  "addEntry": "Ajouter une écriture",
+  "newExpense": "Nouvelle dépense",
+  "today": "aujourd’hui",
+  "amountCaption": "FCFA, {day}",
+  "@amountCaption": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "paidWith": "Payé avec",
+  "categoryOptional": "Catégorie, facultative",
+  "deleteLastDigit": "Effacer le dernier chiffre",
+  "save": "Enregistrer",
+  "expenseSaved": "Dépense enregistrée",
+  "saveFailed": "La dépense n’a pas pu être enregistrée. Votre saisie est conservée, réessayez.",
+  "back": "Retour",
+  "moneyIn": "Entrées",
+  "moneyOut": "Sorties",
+  "loadFailed": "Ces chiffres n’ont pas pu être lus.",
+  "retry": "Réessayer",
+  "keyLostTitle": "Vos données ne peuvent pas être ouvertes",
+  "keyLostBody": "Le téléphone ne donne plus accès à la clé qui protège vos données. Calpay n’a rien modifié ni effacé. Redémarrez le téléphone, puis réessayez. Si rien ne change, restaurez votre dernière sauvegarde.",
+  "openFailedTitle": "Calpay n’a pas pu s’ouvrir",
+  "openFailedBody": "Vos données n’ont pas été modifiées. Fermez l’app, puis réessayez.",
+  "catToSort": "À classer",
+  "catFood": "Alimentation",
+  "catTransport": "Transport",
+  "catHousing": "Logement",
+  "catFamily": "Famille",
+  "catBills": "Factures",
+  "catLeisure": "Loisirs",
+  "catHealth": "Santé",
+  "catHome": "Maison",
+  "catFees": "Frais",
+  "catSalary": "Salaire",
+  "catRefunds": "Remboursements",
+  "catOtherIncome": "Autres revenus",
+  "unlock": "Déverrouiller",
+  "unlockTitle": "Ouvrir Calpay",
+  "unlockReason": "Pour voir vos comptes et vos chiffres",
+  "noScreenLockTitle": "Ce téléphone n’est pas protégé",
+  "noScreenLockBody": "Il n’a ni code, ni empreinte, ni visage enregistré. Toute personne qui le prend en main peut voir vos comptes. Ajoutez un verrouillage d’écran dans les réglages du téléphone.",
+  "openAnyway": "Ouvrir quand même",
+  "savedAs": "{amount}, {category}",
+  "@savedAs": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "edit": "Modifier",
+  "delete": "Supprimer",
+  "cancel": "Annuler",
+  "add": "Ajouter",
+  "archive": "Archiver",
+  "unarchive": "Réactiver",
+  "archivedSection": "Archivés",
+  "settings": "Réglages",
+  "categories": "Catégories",
+  "saveProblem": "L’enregistrement a échoué. Votre saisie est conservée, réessayez.",
+  "available": "Disponible",
+  "accountsTotal": "Total des comptes",
+  "setAside": "Réservé aux objectifs",
+  "kindCash": "Argent liquide",
+  "kindMobileMoney": "Mobile money",
+  "kindBank": "Banque",
+  "kindCrypto": "Crypto, valeur saisie à la main",
+  "noAccounts": "Créez votre premier compte pour commencer.",
+  "transferBetween": "Virement entre comptes",
+  "newAccount": "Nouveau compte",
+  "editAccount": "Modifier le compte",
+  "name": "Nom",
+  "accountKind": "Type de compte",
+  "openingDate": "Date d’ouverture",
+  "openingBalance": "Solde à cette date, en FCFA",
+  "openingHelp": "Ce que contenait le compte ce jour-là, avant toute écriture dans Calpay.",
+  "invalidName": "Donnez un nom de 1 à 60 caractères.",
+  "invalidBalance": "Écrivez un montant entier, par exemple 25 000.",
+  "openingFuture": "La date d’ouverture ne peut pas être dans le futur.",
+  "openingAfterFirst": "Une écriture existe déjà le {day}. Choisissez cette date ou une date plus ancienne.",
+  "@openingAfterFirst": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "updateValueOf": "Mettre à jour {name}",
+  "@updateValueOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "currentValue": "Valeur actuelle, en FCFA",
+  "valueHelp": "Cette mise à jour change le solde, pas votre cashflow.",
+  "update": "Mettre à jour",
+  "addTitle": "Ajouter",
+  "editTitle": "Modifier l’écriture",
+  "expense": "Dépense",
+  "income": "Revenu",
+  "transfer": "Virement",
+  "amount": "Montant",
+  "currency": "Devise",
+  "rateOf": "1 {currency} en FCFA",
+  "@rateOf": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "savedInFcfa": "Enregistré en FCFA",
+  "account": "Compte",
+  "category": "Catégorie",
+  "fromAccount": "De",
+  "toAccount": "Vers",
+  "feeLabel": "Frais, comptés comme une dépense",
+  "date": "Date",
+  "merchant": "Commerce, facultatif",
+  "note": "Note, facultative",
+  "splitExpense": "Répartir sur plusieurs catégories",
+  "noSplit": "Une seule catégorie",
+  "splitTitle": "Répartition",
+  "addPart": "Ajouter une part",
+  "removePart": "Retirer cette part",
+  "partCategory": "Catégorie de la part {n}",
+  "@partCategory": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "partAmount": "Montant de la part {n}",
+  "@partAmount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "splitLeft": "Il reste {amount} à répartir.",
+  "@splitLeft": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "splitOver": "La répartition dépasse le total de {amount}.",
+  "@splitOver": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "splitOk": "La répartition correspond au total.",
+  "splitEmpty": "Chaque part doit avoir un montant.",
+  "sameAccount": "Choisissez deux comptes différents.",
+  "entrySaved": "Écriture enregistrée",
+  "entryDeleted": "Écriture supprimée",
+  "cannotUndo": "Cette écriture n’a pas pu être rétablie.",
+  "entryGone": "Cette écriture n’existe plus.",
+  "futureDate": "La date ne peut pas être dans le futur.",
+  "openingTitle": "{account} commence le {day}",
+  "@openingTitle": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "openingBody": "Son solde d’ouverture compte déjà tout ce qui s’est passé avant cette date. Pour enregistrer l’écriture, faites commencer le compte le {day}.",
+  "@openingBody": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "openingKeeps": "Avec le montant proposé, le solde d’aujourd’hui ne change pas.",
+  "changeOpening": "Changer l’ouverture",
+  "entries": "Écritures",
+  "allEntries": "Voir toutes les écritures",
+  "all": "Toutes",
+  "filterByCategory": "Filtrer par catégorie",
+  "spentIn": "{amount} de sorties",
+  "@spentIn": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "receivedIn": "{amount} d’entrées",
+  "@receivedIn": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "noEntries": "Aucune écriture ici.",
+  "valueUpdate": "Mise à jour de valeur",
+  "transferFee": "Frais de virement",
+  "fromTo": "De {from} vers {to}",
+  "@fromTo": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "editTransfer": "Modifier le virement",
+  "day": "Jour",
+  "week": "Semaine",
+  "month": "Mois",
+  "year": "Année",
+  "period": "Période",
+  "previousPeriod": "Période précédente",
+  "nextPeriod": "Période suivante",
+  "whereMoneyWent": "Où est passé l’argent",
+  "nothingInPeriod": "Aucune écriture sur cette période.",
+  "barLabel": "{period} : entrées {moneyIn}, sorties {moneyOut}",
+  "@barLabel": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      },
+      "moneyIn": {
+        "type": "String"
+      },
+      "moneyOut": {
+        "type": "String"
+      }
+    }
+  },
+  "expenseCategories": "Dépenses",
+  "incomeCategories": "Revenus",
+  "newCategory": "Nouvelle catégorie",
+  "editCategory": "Modifier la catégorie",
+  "categoryRequired": "Calpay s’en sert toujours : elle peut changer de nom, pas être archivée.",
+  "periodNet": "{period}, solde net",
+  "@periodNet": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "pickDay": "Choisir une date",
+  "welcomeBody": "Notez vos dépenses en quelques secondes et voyez où passe votre argent.",
+  "welcomePrivacy": "Vos données restent sur ce téléphone. Internet est nécessaire pour vous connecter, plus ensuite.",
+  "continueWithGoogle": "Continuer avec Google",
+  "signingIn": "Connexion en cours…",
+  "signInOffline": "Pas d’accès à Internet. La connexion en a besoin : activez le Wi-Fi ou les données mobiles, puis réessayez.",
+  "signInStopped": "La connexion n’est pas terminée. Réessayez.",
+  "signInFailed": "La connexion a échoué. Réessayez dans un moment.",
+  "firstAccountsTitle": "Vos comptes aujourd’hui",
+  "firstAccountsHelp": "Indiquez ce que vous avez maintenant. Laissez vide ce que vous n’utilisez pas.",
+  "firstAccountsEmpty": "Remplissez au moins un compte. Écrivez 0 s’il est vide.",
+  "total": "Total",
+  "cashAccount": "Espèces",
+  "cryptoAccount": "Crypto",
+  "next": "Continuer",
+  "backup": "Sauvegarde",
+  "backupToday": "Dernière sauvegarde aujourd’hui.",
+  "backupYesterday": "Dernière sauvegarde hier.",
+  "backupDaysAgo": "Dernière sauvegarde il y a {days} jours.",
+  "@backupDaysAgo": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "backupNever": "Aucune sauvegarde pour le moment.",
+  "backupWhy": "Sans sauvegarde, perdre le téléphone, c’est perdre vos données.",
+  "createBackup": "Créer une sauvegarde",
+  "restoreFile": "Restaurer un fichier",
+  "backupPassword": "Mot de passe du fichier, {count} caractères minimum",
+  "@backupPassword": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupPasswordAgain": "Répétez le mot de passe",
+  "passwordCannotBeRecovered": "Un mot de passe oublié ne peut pas être récupéré.",
+  "passwordsDiffer": "Les deux mots de passe sont différents.",
+  "keepPasswordSafe": "Notez ce mot de passe en lieu sûr. Oublié, il ne peut pas être récupéré.",
+  "chooseWhereToSave": "Choisir où enregistrer",
+  "backupPreparing": "Préparation de la sauvegarde…",
+  "backupSaved": "Sauvegarde enregistrée.",
+  "backupFailed": "La sauvegarde a échoué. Vérifiez l’espace libre, ou choisissez un autre endroit.",
+  "restoreInstead": "Restaurer une sauvegarde",
+  "restoreTitle": "Restaurer cette sauvegarde ?",
+  "restoreReplaces": "Elle remplacera tout ce que contient Calpay sur ce téléphone.",
+  "restoreReopens": "Calpay se rouvrira ensuite, verrouillé.",
+  "showPassword": "Afficher le mot de passe",
+  "hidePassword": "Masquer le mot de passe",
+  "filePassword": "Mot de passe du fichier",
+  "restore": "Restaurer",
+  "restoring": "Restauration en cours…",
+  "restored": "Sauvegarde restaurée.",
+  "restoreWrongPassword": "Mot de passe incorrect, ou ce fichier n’est pas une sauvegarde de Calpay. Rien n’a changé sur ce téléphone.",
+  "restoreDamaged": "Ce fichier est abîmé et ne peut pas être restauré. Rien n’a changé sur ce téléphone.",
+  "restoreNewer": "Cette sauvegarde vient d’une version plus récente de Calpay. Mettez l’app à jour, puis réessayez.",
+  "restoreFailed": "La restauration a échoué. Rien n’a changé sur ce téléphone.",
+  "restoreSignIn": "Calpay se rouvrira ensuite et demandera votre compte Google.",
+  "lockSetting": "Verrouillage",
+  "lockAfterOneMinute": "Après 1 minute",
+  "language": "Langue",
+  "googleAccount": "Compte Google",
+  "googleConnected": "Connecté",
+  "signOutKeepData": "Se déconnecter, sans effacer les données",
+  "signOutTitle": "Se déconnecter ?",
+  "signOutBody": "Vos données restent sur ce téléphone, mais Calpay reste fermé jusqu’à votre prochaine connexion, même pour noter une dépense. Cette connexion demandera Internet.",
+  "signOutSameAccount": "Vous devrez revenir avec le même compte : {email}",
+  "signOutOffline": "Vous êtes hors ligne. Si vous vous déconnectez maintenant, vous ne pourrez pas rouvrir Calpay avant d’avoir retrouvé Internet.",
+  "signOut": "Se déconnecter",
+  "signingOut": "Déconnexion…",
+  "staySignedIn": "Rester connecté",
+  "signOutFailed": "La déconnexion a échoué. Réessayez.",
+  "signedOutBody": "Vous êtes déconnecté. Connectez-vous avec le même compte Google pour retrouver vos données.",
+  "otherAccount": "Les données de ce téléphone appartiennent à un autre compte Google. Pour utiliser celui-ci, il faut d’abord les sauvegarder, puis les effacer.",
+  "pickOtherAccount": "Choisir un autre compte",
+  "backUpThenErase": "Sauvegarder puis effacer",
+  "changeAccount": "Changer de compte",
+  "changeAccountBody": "Sauvegardez d’abord vos données, puis effacez-les de ce téléphone. Vous pourrez restaurer le fichier après vous être connecté avec le nouveau compte.",
+  "eraseAll": "Effacer toutes les données",
+  "eraseTitle": "Effacer toutes les données ?",
+  "eraseBody": "Vos comptes, vos écritures et vos reçus seront effacés définitivement de ce téléphone. Les sauvegardes enregistrées ailleurs ne sont pas effacées.",
+  "erase": "Effacer",
+  "erasing": "Effacement…",
+  "keepData": "Garder mes données",
+  "eraseFailed": "L’effacement n’a pas pu se terminer. Réessayez.",
+  "@signOutSameAccount": {"placeholders": {"email": {"type": "String"}}},
+"budgetsOf": "Budgets : {month}",
+  "noBudgets": "Aucun budget pour l’instant. Touchez une catégorie pour fixer un montant par mois.",
+  "withoutBudget": "Sans budget",
+  "monthlyBudget": "Budget par mois, en FCFA",
+  "invalidBudget": "Tapez un montant entier, par exemple 25 000.",
+  "averageSpent": "Dépense moyenne par mois : {amount} (mois comptés : {months}).",
+  "budgetFrom": "Ce montant vaut dès ce mois-ci. Les mois passés ne changent pas.",
+  "removeBudget": "Retirer ce budget",
+  "budgetLeft": "Il reste {amount}.",
+  "budgetSoon": "Bientôt atteint.",
+  "budgetUsedUp": "Budget atteint.",
+  "budgetOver": "Dépassé de {amount}.",
+  "budgetReached": "{category} : {percent} % du budget.",
+  "budgetAlerts": "Alertes de budget, à 80 % et 100 %",
+  "@budgetsOf": {"placeholders": {"month": {"type": "String"}}},
+  "@averageSpent": {"placeholders": {"amount": {"type": "String"}, "months": {"type": "int"}}},
+  "@budgetLeft": {"placeholders": {"amount": {"type": "String"}}},
+  "@budgetOver": {"placeholders": {"amount": {"type": "String"}}},
+  "@budgetReached": {"placeholders": {"category": {"type": "String"}, "percent": {"type": "int"}}},
+  "upcoming": "À venir",
+  "noRecurring": "Loyer, abonnement, salaire : ajoutez ce qui revient, Calpay vous le proposera à la bonne date.",
+  "addRecurring": "Ajouter une saisie récurrente",
+  "newRecurring": "Saisie récurrente",
+  "editRecurring": "Modifier la saisie récurrente",
+  "recurringExample": "Loyer, par exemple",
+  "amountFcfa": "Montant, en FCFA",
+  "comesBack": "Revient chaque",
+  "nextDate": "Prochaine date",
+  "recurringHelp": "Rien n’est enregistré sans votre accord. Le 29, le 30 ou le 31 devient le dernier jour des mois plus courts.",
+  "deleteRecurring": "Supprimer cette saisie récurrente",
+  "deleteRecurringHelp": "Ce qui attend votre réponse disparaît aussi. Les écritures déjà confirmées restent.",
+  "ruleSaved": "Saisie récurrente enregistrée",
+  "ruleDeleted": "Saisie récurrente supprimée",
+  "ruleGone": "Cette saisie récurrente n’existe plus.",
+  "confirm": "Confirmer",
+  "skip": "Ignorer",
+  "otherAmount": "Autre montant ou autre date",
+  "onlyThisTime": "Seulement pour cette fois.",
+  "dueSince": "{days, plural, =0{Prévu aujourd’hui} =1{Prévu hier} other{Prévu le {day}}}, avec {account}",
+  "dueIn": "{days, plural, =1{demain} other{dans {days} jours}}",
+  "dueConfirmed": "{label} : {amount} enregistrés",
+  "dueSkipped": "{label} : ignoré cette fois",
+  "answerFailed": "Rien n’a été enregistré. Réessayez, ou choisissez une autre date.",
+  "undoFailed": "L’annulation a échoué. Réessayez.",
+  "@dueSince": {"placeholders": {"days": {"type": "int"}, "day": {"type": "String"}, "account": {"type": "String"}}},
+  "@dueIn": {"placeholders": {"days": {"type": "int"}}},
+  "@dueConfirmed": {"placeholders": {"label": {"type": "String"}, "amount": {"type": "String"}}},
+  "@dueSkipped": {"placeholders": {"label": {"type": "String"}}},
+  "reminders": "Rappels",
+  "dueOnDay": "Prévu {day}",
+  "reminderHelp": "Un rappel arrive la veille, vers 9 h. Il montre le nom, jamais le montant.",
+  "remindersOff": "Pas de rappel : les notifications de Calpay sont bloquées dans les réglages d’Android.",
+  "@dueOnDay": {"placeholders": {"day": {"type": "String"}}},
+  "goals": "Objectifs d’épargne",
+  "noGoals": "Un ordinateur, une fête, un voyage : fixez un montant et une date, Calpay calcule combien réserver chaque mois.",
+  "addGoal": "Ajouter un objectif",
+  "newGoal": "Objectif d’épargne",
+  "editGoal": "Modifier l’objectif",
+  "goalExample": "Ordinateur, par exemple",
+  "goalAmount": "Montant à atteindre, en FCFA",
+  "goalDate": "Date visée",
+  "goalProgress": "{saved} sur {target}",
+  "goalMonthly": "{amount} par mois jusqu’en {month}",
+  "goalLastMonth": "{amount} à réserver ce mois-ci",
+  "goalLate": "Date passée, il manque {amount}",
+  "goalReached": "Objectif atteint",
+  "setAsideAction": "Réserver",
+  "takeBack": "Reprendre",
+  "setAsideHelp": "L’argent reste sur son compte, mais ne compte plus dans « Disponible ». Après l’achat, reprenez-le ou supprimez l’objectif.",
+  "goalMoved": "{goal} : {amount} réservés",
+  "goalTaken": "{goal} : {amount} repris",
+  "takeTooMuch": "Vous n’avez réservé que {amount}.",
+  "deleteGoal": "Supprimer cet objectif",
+  "deleteGoalHelp": "L’argent réservé redevient disponible. Aucun compte ne change.",
+  "goalStored": "Objectif enregistré",
+  "goalDeleted": "Objectif supprimé",
+  "goalGone": "Cet objectif n’existe plus.",
+  "@goalProgress": {"placeholders": {"saved": {"type": "String"}, "target": {"type": "String"}}},
+  "@goalMonthly": {"placeholders": {"amount": {"type": "String"}, "month": {"type": "String"}}},
+  "@goalLastMonth": {"placeholders": {"amount": {"type": "String"}}},
+  "@goalLate": {"placeholders": {"amount": {"type": "String"}}},
+  "@goalMoved": {"placeholders": {"goal": {"type": "String"}, "amount": {"type": "String"}}},
+  "@goalTaken": {"placeholders": {"goal": {"type": "String"}, "amount": {"type": "String"}}},
+  "@takeTooMuch": {"placeholders": {"amount": {"type": "String"}}},
+  "aiNoticeTitle": "Avant d’utiliser l’IA",
+  "aiNoticeIntro": "L’IA lit vos reçus, transforme vos listes en écritures et répond à vos questions. Pour cela, Calpay envoie à Google :",
+  "aiSendsText": "la photo du reçu ou le texte que vous tapez",
+  "aiSendsNames": "le nom de vos catégories, de vos comptes et de vos objectifs",
+  "aiSendsTotals": "les totaux utiles à votre question",
+  "aiNoticeFree": "Avec l’offre gratuite, Google peut utiliser ces contenus et des personnes peuvent les relire.",
+  "aiNoticeRest": "Votre historique complet n’est jamais envoyé. Sans l’IA, tout le reste fonctionne.",
+  "aiAgree": "Accepter et activer l’IA",
+  "aiRefuse": "Continuer sans l’IA",
+  "aiSetting": "Fonctions IA",
+  "aiOff": "L’IA est désactivée. Tout le reste fonctionne sans elle.",
+  "aiTurnOn": "Activer l’IA",
+  "aiOffline": "Pas de connexion à Internet. Réessayez une fois en ligne.",
+  "aiQuota": "Les demandes gratuites sont épuisées pour le moment. Réessayez plus tard.",
+  "aiUnusable": "L’IA n’a pas donné de réponse utilisable. Réessayez.",
+  "aiUnavailable": "L’IA ne répond pas pour le moment. Réessayez plus tard.",
+  "listIntro": "Écrivez vos dépenses et vos revenus d’un seul trait. L’IA prépare les écritures, et vous les vérifiez avant de les enregistrer.",
+  "listLabel": "Votre liste",
+  "listExample": "Déjeuner 2500, taxi 1500, Wave",
+  "listSend": "Préparer les écritures",
+  "listSending": "Lecture en cours…",
+  "listNothing": "Aucune écriture trouvée. Dites ce que c’était et le montant, par exemple « Déjeuner 2500 ».",
+  "reviewTitle": "Vérifier la liste",
+  "reviewText": "Votre texte",
+  "reviewIntro": "Propositions de l’IA. Décochez ce que vous ne voulez pas garder.",
+  "draftUnnamed": "Sans nom",
+  "draftType": "Type d’écriture",
+  "draftKeep": "Garder {name}",
+  "draftEdit": "Modifier {name}",
+  "draftCategoryOf": "Catégorie pour {name}",
+  "draftAccountOf": "Compte pour {name}",
+  "draftDoubt": "Catégorie incertaine, à vous de choisir.",
+  "draftKind": "Dépense ou revenu ? Un transfert s’ajoute avec le bouton +.",
+  "draftAmount": "Indiquez le montant en FCFA.",
+  "draftDay": "Choisissez la date.",
+  "draftAccount": "Choisissez le compte.",
+  "draftTooEarly": "{account} est suivi depuis le {day}. Changez la date ou le compte.",
+  "draftsIncomplete": "Complétez ou décochez les écritures signalées.",
+  "draftsNone": "Aucune écriture gardée",
+  "draftsSave": "{count, plural, =1{Enregistrer 1 écriture} other{Enregistrer {count} écritures}}",
+  "draftsSaved": "{count, plural, =1{Écriture enregistrée} other{{count} écritures enregistrées}}",
+  "@draftKeep": {"placeholders": {"name": {"type": "String"}}},
+  "@draftEdit": {"placeholders": {"name": {"type": "String"}}},
+  "@draftCategoryOf": {"placeholders": {"name": {"type": "String"}}},
+  "@draftAccountOf": {"placeholders": {"name": {"type": "String"}}},
+  "@draftTooEarly": {"placeholders": {"account": {"type": "String"}, "day": {"type": "String"}}},
+  "@draftsSave": {"placeholders": {"count": {"type": "int"}}},
+  "@draftsSaved": {"placeholders": {"count": {"type": "int"}}},
+  "receipt": "Reçu",
+  "quickList": "Liste rapide",
+  "receiptPhoto": "Photo du reçu",
+  "receiptHelp": "L’IA prépare la dépense, et vous la vérifiez avant de l’enregistrer.",
+  "takePhoto": "Prendre une photo",
+  "choosePhoto": "Choisir une photo",
+  "photoFailed": "La photo n’a pas pu être récupérée. Réessayez.",
+  "photoUnreadable": "Cette image ne peut pas être ouverte. Choisissez-en une autre.",
+  "cropTitle": "Recadrer",
+  "cropHint": "Glissez les coins pour ne garder que le reçu. Le reste n’est ni envoyé ni enregistré.",
+  "cropDone": "Utiliser cette photo",
+  "receiptTitle": "Vérifier le reçu",
+  "receiptReading": "Lecture du reçu en cours…",
+  "receiptByHand": "Remplir à la main",
+  "receiptKept": "Le reçu est gardé, et l’IA le lira plus tard. Vous pouvez déjà saisir le montant.",
+  "receiptOffline": "Pas de connexion à Internet.",
+  "receiptTyped": "Vous aviez saisi {amount}.",
+  "@receiptTyped": {"placeholders": {"amount": {"type": "String"}}},
+  "receiptKeepMine": "Garder ma saisie",
+  "receiptGone": "Ce reçu n’existe plus.",
+  "eraseReceipt": "Supprimer ce reçu",
+  "eraseReceiptTitle": "Supprimer ce reçu ?",
+  "eraseReceiptBody": "La photo est effacée pour de bon, et aucune dépense n’est enregistrée.",
+  "openReceipts": "{count, plural, =1{1 reçu à traiter} other{{count} reçus à traiter}}",
+  "@openReceipts": {"placeholders": {"count": {"type": "int"}}},
+  "openReceiptsTitle": "Reçus à traiter",
+  "openReceiptsHelp": "Les reçus en attente sont lus quand Calpay est ouvert et en ligne. Touchez un reçu pour le vérifier ou le remplir.",
+  "noOpenReceipts": "Aucun reçu à traiter.",
+  "receiptQueued": "En attente de lecture",
+  "receiptBeingRead": "Lecture en cours…",
+  "receiptReady": "À vérifier",
+  "receiptFailed": "Non lu",
+  "receiptTaken": "Photo du {day}",
+  "@receiptTaken": {"placeholders": {"day": {"type": "String"}}},
+  "receiptTakenTyped": "Photo du {day}, {amount} déjà saisis",
+  "@receiptTakenTyped": {"placeholders": {"day": {"type": "String"}, "amount": {"type": "String"}}},
+  "receiptIntro": "Proposition de l’IA. Aucune dépense n’est enregistrée sans vous.",
+  "receiptUnreadable": "L’IA n’a pas pu lire ce reçu. Réessayez, ou remplissez les champs vous-même.",
+  "receiptNoTotal": "Montant non lu avec certitude : indiquez-le.",
+  "receiptNoDay": "Date non lue avec certitude : choisissez-la.",
+  "receiptNoSplit": "Les articles lus ne correspondent pas au total : la dépense n’est pas répartie.",
+  "saveExpense": "Enregistrer la dépense",
+  "erasePhoto": "Supprimer la photo",
+  "erasePhotoTitle": "Supprimer la photo du reçu ?",
+  "erasePhotoBody": "La dépense reste. La photo est effacée pour de bon, mais vos anciennes sauvegardes la contiennent encore.",
+  "appVersion": "Version {number}",
+  "@appVersion": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "chatIntro": "Posez une question sur votre argent : l’IA choisit les chiffres utiles, et Calpay les calcule et les affiche sous la réponse. Vous pouvez aussi écrire vos dépenses, par exemple « Café 1000, parking 500 ».",
+  "chatSent": "Google reçoit votre message, ces totaux et les noms de vos catégories, comptes et objectifs, jamais vos écritures enregistrées. La discussion disparaît au verrouillage.",
+  "chatSide": "Que voulez-vous faire ?",
+  "chatQuestion": "Question",
+  "chatExampleSpent": "Combien ai-je dépensé ce mois-ci ?",
+  "chatExampleBudgets": "Que reste-t-il sur mes budgets ?",
+  "chatExampleGoals": "Où en sont mes objectifs ?",
+  "chatField": "Question ou liste de dépenses",
+  "chatSend": "Envoyer",
+  "chatSending": "Calpay cherche…",
+  "chatUnusable": "L’IA n’a pas donné de réponse utilisable. Posez la question autrement.",
+  "chatByCalpay": "{what}, calculé par Calpay",
+  "@chatByCalpay": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "chatToday": "Aujourd’hui",
+  "chatNet": "Solde net",
+  "chatLeft": "Reste, {name}",
+  "@chatLeft": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatNoBudget": "Aucun budget",
+  "chatNoGoal": "Aucun objectif",
+  "chatNoAdvice": "Je ne donne pas de conseil en placement. Je peux vous montrer vos propres chiffres.",
+  "chatNoChange": "Cela ne se fait pas dans la discussion. Corrigez une écriture en l’ouvrant, et passez par le bouton +, Comptes ou Prévoir pour le reste. Ici, je réponds à vos questions et je prépare vos dépenses et revenus, par exemple « Café 1000 ».",
+  "chatPrepared": "{count, plural, =1{J’ai préparé 1 écriture.} other{J’ai préparé {count} écritures.}} Rien n’est encore enregistré.",
+  "@chatPrepared": {"placeholders": {"count": {"type": "int"}}},
+  "chatPreparedTotal": "{count, plural, =1{J’ai préparé 1 écriture} other{J’ai préparé {count} écritures}}, pour {total}. Rien n’est encore enregistré.",
+  "@chatPreparedTotal": {"placeholders": {"count": {"type": "int"}, "total": {"type": "String"}}},
+  "chatReview": "{count, plural, =1{Vérifier l’écriture} other{Vérifier les {count} écritures}}",
+  "@chatReview": {"placeholders": {"count": {"type": "int"}}},
+  "chatSaved": "C’est enregistré."
+}

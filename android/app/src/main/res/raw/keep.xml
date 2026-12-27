@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Named only in Dart: the release build would remove it, and no reminder would show. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/ic_reminder" />
