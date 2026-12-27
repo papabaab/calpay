@@ -84,85 +84,70 @@ class _FirstAccountsPageState extends ConsumerState<FirstAccountsPage> {
     final total = AccountKind.values.fold(0, (s, k) => s + (_balance(k) ?? 0));
     return Scaffold(
       body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(24, 32, 24, 8),
-                children: [
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      t.firstAccountsTitle,
-                      style: text.headlineMedium,
+        child: PageFrame(
+          // The settings open once the app has accounts.
+          header: PageHeader(t.firstAccountsTitle, settings: false),
+          bottom: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_problem case final p?) ProblemText(p),
+              FilledButton(
+                onPressed: _saving ? null : _save,
+                child: Text(t.next),
+              ),
+            ],
+          ),
+          child: ListView(
+            padding: PageFrame.padding,
+            children: [
+              Text(t.firstAccountsHelp),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: _saving
+                      ? null
+                      : () => restoreBackup(context, ref, replaces: false),
+                  style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                  child: Text(
+                    t.restoreInstead,
+                    style: const TextStyle(
+                      decoration: TextDecoration.underline,
                     ),
                   ),
-                  const SizedBox(height: 18),
-                  Text(t.firstAccountsHelp),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton(
-                      onPressed: _saving
-                          ? null
-                          : () => restoreBackup(context, ref, replaces: false),
-                      style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                      child: Text(
-                        t.restoreInstead,
-                        style: const TextStyle(
-                          decoration: TextDecoration.underline,
+                ),
+              ),
+              const SizedBox(height: 8),
+              for (final kind in AccountKind.values)
+                Labeled(
+                  _name(kind, t),
+                  child: AmountField(
+                    _fields[kind]!,
+                    signed: kind == AccountKind.bank,
+                    error: _checked && _wrong(kind) ? t.invalidBalance : null,
+                    onChanged: () => setState(() => _problem = null),
+                  ),
+                ),
+              const Divider(color: AppColors.ink, thickness: 1.5),
+              const SizedBox(height: 6),
+              MergeSemantics(
+                child: Row(
+                  children: [
+                    Text(t.total, style: text.titleMedium),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: OneLine(
+                          formatFcfa(total, t.localeName),
+                          text.titleMedium,
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  for (final kind in AccountKind.values)
-                    Labeled(
-                      _name(kind, t),
-                      child: AmountField(
-                        _fields[kind]!,
-                        signed: kind == AccountKind.bank,
-                        error: _checked && _wrong(kind)
-                            ? t.invalidBalance
-                            : null,
-                        onChanged: () => setState(() => _problem = null),
-                      ),
-                    ),
-                  const Divider(color: AppColors.ink, thickness: 1.5),
-                  const SizedBox(height: 6),
-                  MergeSemantics(
-                    child: Row(
-                      children: [
-                        Text(t.total, style: text.titleMedium),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Align(
-                            alignment: Alignment.centerRight,
-                            child: OneLine(
-                              formatFcfa(total, t.localeName),
-                              text.titleMedium,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (_problem case final p?) ProblemText(p),
-                  FilledButton(
-                    onPressed: _saving ? null : _save,
-                    child: Text(t.next),
-                  ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

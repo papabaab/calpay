@@ -62,7 +62,7 @@ class BudgetRepository {
             WHERE category_id = c.id AND from_month <= ?1)
           WHERE c.deleted_at IS NULL AND NOT c.archived AND c.kind = 'expense'
             AND c.id <> '${BuiltInCategory.toSortExpense}'
-          ORDER BY c.created_at, c.id''',
+          ORDER BY ${categoryPlace('c.id')} NULLS LAST, c.created_at, c.id''',
           variables: [
             Variable.withString(month.first.iso),
             Variable.withString(month.last.iso),
@@ -72,6 +72,7 @@ class BudgetRepository {
             _db.budgets,
             _db.entries,
             _db.entrySplits,
+            _db.settings,
           },
         )
         .map(

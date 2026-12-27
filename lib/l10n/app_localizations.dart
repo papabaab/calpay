@@ -1178,6 +1178,30 @@ abstract class AppLocalizations {
   /// **'Masquer le mot de passe'**
   String get hidePassword;
 
+  /// No description provided for @showAmounts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Afficher les montants'**
+  String get showAmounts;
+
+  /// No description provided for @hideAmounts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Masquer les montants'**
+  String get hideAmounts;
+
+  /// No description provided for @amountHidden.
+  ///
+  /// In fr, this message translates to:
+  /// **'Montant masqué'**
+  String get amountHidden;
+
+  /// No description provided for @categoryOrderHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Appuyez longuement sur une catégorie, puis glissez-la pour changer l’ordre.'**
+  String get categoryOrderHelp;
+
   /// No description provided for @filePassword.
   ///
   /// In fr, this message translates to:

@@ -3,6 +3,8 @@ import 'dart:math' show min;
 import 'package:animated_custom_dropdown/custom_dropdown.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../core/data/entry_repository.dart' show NamedItem;
 import '../core/money/format.dart';
@@ -30,11 +32,32 @@ class RoundButton extends StatelessWidget {
   );
 }
 
+/// Opens the settings, or goes back to them when this page came from there.
+void openSettings(BuildContext context) {
+  const path = '/settings';
+  final open = GoRouter.of(context).routerDelegate.currentConfiguration.matches;
+  if (open.any((m) => m.matchedLocation == path)) {
+    Navigator.of(
+      context,
+      rootNavigator: true,
+    ).popUntil((route) => route.settings.name == path);
+  } else {
+    context.push(path);
+  }
+}
+
 class PageHeader extends StatelessWidget {
-  const PageHeader(this.title, {super.key, this.back = false, this.trailing});
+  const PageHeader(
+    this.title, {
+    super.key,
+    this.back = false,
+    this.settings = true,
+  });
   final String title;
   final bool back;
-  final Widget? trailing;
+
+  /// False where the settings cannot be reached, and on their own page.
+  final bool settings;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -50,12 +73,68 @@ class PageHeader extends StatelessWidget {
       Expanded(
         child: Semantics(
           header: true,
-          child: Text(title, style: Theme.of(context).textTheme.headlineMedium),
+          child: Text(
+            title,
+            style: Theme.of(context).textTheme.headlineMedium,
+            // Already large, and it takes its room from the page.
+            textScaler: MediaQuery.textScalerOf(
+              context,
+            ).clamp(maxScaleFactor: 1.3),
+          ),
         ),
       ),
       // Same height with or without a button.
-      trailing ?? const SizedBox(height: 48),
+      if (settings) ...[
+        const SizedBox(width: 12),
+        RoundButton(
+          Icons.tune_rounded,
+          label: AppLocalizations.of(context).settings,
+          onTap: () => openSettings(context),
+        ),
+      ] else
+        const SizedBox(height: 48),
     ],
+  );
+}
+
+/// A header and a main button that stay on screen, around content that scrolls.
+class PageFrame extends StatelessWidget {
+  const PageFrame({
+    super.key,
+    required this.header,
+    required this.child,
+    this.bottom,
+  });
+
+  /// Around the content of a page. The header brings the rest of the top.
+  static const padding = EdgeInsets.fromLTRB(20, 4, 20, 16);
+
+  final Widget header;
+  final Widget child;
+  final Widget? bottom;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (_, box) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Left out while typing on a phone held sideways: the field needs the
+        // room. The rest keeps its place, so the keyboard stays open.
+        if (box.maxHeight < 240)
+          const SizedBox.shrink()
+        else
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+            child: header,
+          ),
+        Expanded(child: child),
+        if (bottom != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+            child: bottom,
+          ),
+      ],
+    ),
   );
 }
 
@@ -65,11 +144,24 @@ class SubPage extends StatefulWidget {
   const SubPage({
     super.key,
     required this.title,
-    required this.children,
+    required List<Widget> this.children,
+    this.settings = true,
     this.bottom,
-  });
+  }) : body = null;
+
+  /// For content that scrolls by itself, or does not scroll.
+  const SubPage.body({
+    super.key,
+    required this.title,
+    required Widget this.body,
+    this.bottom,
+  }) : children = null,
+       settings = true;
+
   final String title;
-  final List<Widget> children;
+  final List<Widget>? children;
+  final Widget? body;
+  final bool settings;
   final Widget? bottom;
 
   @override
@@ -89,27 +181,18 @@ class _SubPageState extends State<SubPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
-      child: Column(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+      child: PageFrame(
+        header: PageHeader(widget.title, back: true, settings: widget.settings),
+        bottom: widget.bottom,
+        child:
+            widget.body ??
+            SingleChildScrollView(
+              padding: PageFrame.padding,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  PageHeader(widget.title, back: true),
-                  const SizedBox(height: 16),
-                  ...widget.children,
-                ],
+                children: widget.children!,
               ),
             ),
-          ),
-          if (widget.bottom != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-              child: widget.bottom,
-            ),
-        ],
       ),
     ),
   );
@@ -297,6 +380,54 @@ class OneLine extends StatelessWidget {
     fit: BoxFit.scaleDown,
     child: Text(text, style: style),
   );
+}
+
+/// Whether the balances and the cashflow are readable. Hidden at each unlock:
+/// it goes away with the tabs, and is kept nowhere.
+class AmountsShown extends Notifier<bool> {
+  @override
+  bool build() => false;
+  void toggle() => state = !state;
+}
+
+final amountsShownProvider = NotifierProvider.autoDispose<AmountsShown, bool>(
+  AmountsShown.new,
+);
+
+/// Stands for any amount: its length says nothing.
+const hiddenAmount = '\u2022\u2022\u2022\u2022\u2022';
+
+/// An amount that the eye hides.
+class HideableAmount extends ConsumerWidget {
+  const HideableAmount(this.text, this.style, {super.key});
+  final String text;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) =>
+      ref.watch(amountsShownProvider)
+      ? OneLine(text, style)
+      : Semantics(
+          label: AppLocalizations.of(context).amountHidden,
+          excludeSemantics: true,
+          child: OneLine(hiddenAmount, style),
+        );
+}
+
+/// Shows or hides every amount of the tabs Cashflow and Accounts.
+class AmountsEye extends ConsumerWidget {
+  const AmountsEye({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context);
+    final shown = ref.watch(amountsShownProvider);
+    return RoundButton(
+      shown ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+      label: shown ? t.hideAmounts : t.showAmounts,
+      onTap: ref.read(amountsShownProvider.notifier).toggle,
+    );
+  }
 }
 
 /// The label stays above its field, never inside it.

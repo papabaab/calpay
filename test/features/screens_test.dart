@@ -395,6 +395,11 @@ void main() {
         await open(tester, '/categories');
         await tap(tester, find.text(t.newCategory));
         await closed(t.cancel);
+        await tester.scrollUntilVisible(
+          find.text('Transport'),
+          100,
+          scrollable: find.byType(Scrollable).last,
+        );
         await tap(tester, find.text('Transport'));
         await closed(t.archive);
 

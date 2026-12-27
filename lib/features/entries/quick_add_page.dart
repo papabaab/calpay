@@ -106,40 +106,40 @@ class _QuickAddPageState extends ConsumerState<QuickAddPage> {
       body: SafeArea(
         child: Column(
           children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text('Calpay', style: text.headlineMedium),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  FilledButton.icon(
+                    onPressed: () => unlockApp(context, ref),
+                    icon: const Icon(Icons.lock_outline, size: 18),
+                    label: Text(t.unlock),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 48),
+                      shape: const StadiumBorder(),
+                      textStyle: text.labelLarge,
+                    ),
+                  ),
+                ],
+              ),
+            ),
             Expanded(
               child: CustomScrollView(
                 slivers: [
                   SliverFillRemaining(
                     hasScrollBody: false,
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Semantics(
-                                  header: true,
-                                  child: Text(
-                                    'Calpay',
-                                    style: text.headlineMedium,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              FilledButton.icon(
-                                onPressed: () => unlockApp(context, ref),
-                                icon: const Icon(Icons.lock_outline, size: 18),
-                                label: Text(t.unlock),
-                                style: FilledButton.styleFrom(
-                                  minimumSize: const Size(0, 48),
-                                  shape: const StadiumBorder(),
-                                  textStyle: text.labelLarge,
-                                ),
-                              ),
-                            ],
-                          ),
                           Expanded(
                             child: Padding(
                               padding: const EdgeInsets.symmetric(vertical: 6),

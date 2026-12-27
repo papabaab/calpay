@@ -148,9 +148,16 @@ void main() {
       app.google = owner1;
       await tap(tester, find.text('Réessayer'));
       await tap(tester, find.text('Continuer'));
+      expect(accountsTitle, findsOneWidget);
+      // On a phone held sideways, the keyboard takes the room of the title. The
+      // field being typed in stays, and so does its keyboard.
+      await tap(tester, find.byType(TextField).first);
       tester.view.viewInsets = const FakeViewPadding(bottom: 200);
       await settle(tester);
-      expect(accountsTitle, findsOneWidget);
+      expect(accountsTitle, size.width > 700 ? findsNothing : findsOneWidget);
+      expect(tester.testTextInput.isVisible, isTrue);
+      await tester.enterText(find.byType(TextField).first, '500');
+      expect(find.text('500'), findsOneWidget);
     });
   }
 }

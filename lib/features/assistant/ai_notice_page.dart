@@ -43,70 +43,59 @@ class _AiNoticePageState extends ConsumerState<AiNoticePage> {
     final text = Theme.of(context).textTheme;
     return Scaffold(
       body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(24, 32, 24, 8),
-                children: [
-                  Semantics(
-                    header: true,
-                    child: Text(t.aiNoticeTitle, style: text.headlineMedium),
-                  ),
-                  const SizedBox(height: 18),
-                  Text(t.aiNoticeIntro),
-                  for (final item in [
-                    t.aiSendsText,
-                    t.aiSendsNames,
-                    t.aiSendsTotals,
-                  ])
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8, left: 6),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const ExcludeSemantics(child: Text('•')),
-                          const SizedBox(width: 10),
-                          Expanded(child: Text(item)),
-                        ],
-                      ),
-                    ),
-                  const SizedBox(height: 18),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.soft,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Text(t.aiNoticeFree, style: text.titleSmall),
-                  ),
-                  const SizedBox(height: 18),
-                  Text(t.aiNoticeRest),
-                ],
+        child: PageFrame(
+          header: PageHeader(t.aiNoticeTitle),
+          bottom: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_failed) ProblemText(t.saveProblem),
+              FilledButton(
+                onPressed: _busy ? null : () => _answer(true),
+                child: Text(t.aiAgree, textAlign: TextAlign.center),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (_failed) ProblemText(t.saveProblem),
-                  FilledButton(
-                    onPressed: _busy ? null : () => _answer(true),
-                    child: Text(t.aiAgree, textAlign: TextAlign.center),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton(
-                    onPressed: _busy ? null : () => _answer(false),
-                    child: Text(t.aiRefuse, textAlign: TextAlign.center),
-                  ),
-                ],
+              const SizedBox(height: 8),
+              OutlinedButton(
+                onPressed: _busy ? null : () => _answer(false),
+                child: Text(t.aiRefuse, textAlign: TextAlign.center),
               ),
-            ),
-          ],
+            ],
+          ),
+          child: ListView(
+            padding: PageFrame.padding,
+            children: [
+              Text(t.aiNoticeIntro),
+              for (final item in [
+                t.aiSendsText,
+                t.aiSendsNames,
+                t.aiSendsTotals,
+              ])
+                Padding(
+                  padding: const EdgeInsets.only(top: 8, left: 6),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const ExcludeSemantics(child: Text('•')),
+                      const SizedBox(width: 10),
+                      Expanded(child: Text(item)),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 18),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.soft,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Text(t.aiNoticeFree, style: text.titleSmall),
+              ),
+              const SizedBox(height: 18),
+              Text(t.aiNoticeRest),
+            ],
+          ),
         ),
       ),
     );

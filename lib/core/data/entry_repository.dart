@@ -617,11 +617,11 @@ class EntryRepository {
   Stream<List<NamedItem>> watchExpenseCategoryNames() => _db
       .customSelect(
         '''
-        SELECT id, name FROM categories
-        WHERE deleted_at IS NULL AND NOT archived AND kind = 'expense'
-          AND id NOT IN ('${BuiltInCategory.toSortExpense}', '${BuiltInCategory.fees}')
-        ORDER BY created_at, id''',
-        readsFrom: {_db.categories},
+        SELECT c.id, c.name FROM categories c
+        WHERE c.deleted_at IS NULL AND NOT c.archived AND c.kind = 'expense'
+          AND c.id NOT IN ('${BuiltInCategory.toSortExpense}', '${BuiltInCategory.fees}')
+        ORDER BY ${categoryPlace('c.id')} NULLS LAST, c.created_at, c.id''',
+        readsFrom: {_db.categories, _db.settings},
       )
       .watch()
       .map(_names);

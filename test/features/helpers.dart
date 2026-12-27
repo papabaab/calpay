@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:calpay/app/app.dart';
+import 'package:calpay/app/widgets.dart' show amountsShownProvider;
 import 'package:calpay/core/ai/gateway.dart';
 import 'package:calpay/core/data/owner_repository.dart';
 import 'package:calpay/core/data/providers.dart';
@@ -69,6 +70,9 @@ class TestApp {
   int leftGoogle = 0;
   bool online = true;
 
+  /// The app hides them at first: most tests read them.
+  bool amountsShown = true;
+
   /// How Google answers a sign-out.
   Future<void> Function() leaveGoogle = () async {};
 
@@ -100,6 +104,7 @@ class TestApp {
     double textScale = 1,
     Size size = const Size(390, 844),
     File? dataFile,
+    bool amountsShown = true,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -125,7 +130,9 @@ class TestApp {
       await tester.runAsync(db.close);
     });
     // Database work needs real time, which widget tests normally freeze.
-    final app = TestApp._(tester, db, log)..dataFile = dataFile;
+    final app = TestApp._(tester, db, log)
+      ..dataFile = dataFile
+      ..amountsShown = amountsShown;
     if (signedIn) await app.run(() => OwnerRepository(db).link(owner1));
     if (archived) {
       await app.run(
@@ -150,6 +157,8 @@ class TestApp {
         retry: (_, _) => null,
         overrides: [
           databaseProvider.overrideWithValue(db),
+          if (amountsShown)
+            amountsShownProvider.overrideWithBuild((_, _) => true),
           setupAtStartProvider.overrideWithValue(step),
           languageAtStartProvider.overrideWithValue(language),
           googleProvider.overrideWithValue((

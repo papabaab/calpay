@@ -13,7 +13,7 @@ import 'language.dart';
 
 /// Shown at the bottom, to know which build is on the phone. A test compares it
 /// with pubspec.yaml, so that it always follows.
-const appVersion = '0.1.0 (13)';
+const appVersion = '0.1.0 (14)';
 
 final _googleAccountProvider = FutureProvider.autoDispose(
   (ref) => ref.watch(ownerRepositoryProvider).google(),
@@ -28,6 +28,7 @@ class SettingsPage extends ConsumerWidget {
     final email = ref.watch(_googleAccountProvider).value?.email;
     return SubPage(
       title: t.settings,
+      settings: false,
       children: [
         const BackupSection(),
         const SizedBox(height: 24),

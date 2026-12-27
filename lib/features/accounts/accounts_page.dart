@@ -113,7 +113,7 @@ class _Summary extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(label, style: small),
-          OneLine(formatNumber(amount, t.localeName), text.titleSmall),
+          HideableAmount(formatNumber(amount, t.localeName), text.titleSmall),
         ],
       ),
     );
@@ -126,17 +126,25 @@ class _Summary extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          MergeSemantics(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(t.available, style: text.labelLarge),
-                OneLine(
-                  formatFcfa(total - setAside, t.localeName),
-                  text.headlineLarge?.copyWith(fontSize: 40),
+          Row(
+            children: [
+              Expanded(
+                child: MergeSemantics(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(t.available, style: text.labelLarge),
+                      HideableAmount(
+                        formatFcfa(total - setAside, t.localeName),
+                        text.headlineLarge?.copyWith(fontSize: 40),
+                      ),
+                    ],
+                  ),
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 8),
+              const AmountsEye(),
+            ],
           ),
           const Divider(color: AppColors.ink, thickness: 1.5, height: 28),
           Row(
@@ -190,7 +198,7 @@ class _AccountRow extends StatelessWidget {
                 flex: 2,
                 child: Align(
                   alignment: Alignment.centerRight,
-                  child: OneLine(
+                  child: HideableAmount(
                     formatNumber(account.balance, t.localeName),
                     text.titleMedium,
                   ),

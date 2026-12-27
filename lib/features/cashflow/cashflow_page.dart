@@ -45,11 +45,6 @@ class _CashflowPageState extends ConsumerState<CashflowPage> {
 
     return TabPage(
       title: t.navCashflow,
-      trailing: RoundButton(
-        Icons.tune_rounded,
-        label: t.settings,
-        onTap: () => context.push('/settings'),
-      ),
       children: [
         const BackupReminder(),
         if (ref.watch(openReceiptsProvider).value?.length case final n?
@@ -153,10 +148,13 @@ class _Summary extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(label, style: small),
-                  OneLine(
-                    amount == null ? '' : formatNumber(amount, t.localeName),
-                    text.titleSmall,
-                  ),
+                  if (amount == null)
+                    OneLine('', text.titleSmall)
+                  else
+                    HideableAmount(
+                      formatNumber(amount, t.localeName),
+                      text.titleSmall,
+                    ),
                 ],
               ),
             ),
@@ -185,12 +183,13 @@ class _Summary extends StatelessWidget {
                         t.periodNet(formatPeriod(period, t.localeName)),
                         style: small,
                       ),
-                      OneLine(
-                        flow == null
-                            ? ''
-                            : '${formatSigned(flow.moneyIn - flow.moneyOut, t.localeName)}\u00a0FCFA',
-                        text.headlineLarge,
-                      ),
+                      if (flow == null)
+                        OneLine('', text.headlineLarge)
+                      else
+                        HideableAmount(
+                          '${formatSigned(flow.moneyIn - flow.moneyOut, t.localeName)}\u00a0FCFA',
+                          text.headlineLarge,
+                        ),
                     ],
                   ),
                 ),
@@ -215,6 +214,8 @@ class _Summary extends StatelessWidget {
               side(t.moneyIn, flow?.moneyIn, AppColors.ink),
               const SizedBox(width: 12),
               side(t.moneyOut, flow?.moneyOut, AppColors.yellow),
+              const SizedBox(width: 8),
+              const AmountsEye(),
             ],
           ),
         ],
@@ -241,7 +242,7 @@ class _Key extends StatelessWidget {
   );
 }
 
-class _Chart extends StatelessWidget {
+class _Chart extends ConsumerWidget {
   const _Chart({required this.period, required this.days});
   final Period period;
   final List<DayFlow> days;
@@ -249,8 +250,11 @@ class _Chart extends StatelessWidget {
   static const _height = 88.0;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
+    final shown = ref.watch(amountsShownProvider);
+    String said(int amount) =>
+        shown ? formatFcfa(amount, t.localeName) : t.amountHidden;
     final parts = [
       for (final p in period.parts)
         (period: p, flow: _sum(days.where((d) => p.contains(d.day)))),
@@ -283,8 +287,8 @@ class _Chart extends StatelessWidget {
               child: Semantics(
                 label: t.barLabel(
                   formatPeriod(p.period, t.localeName),
-                  formatFcfa(p.flow.moneyIn, t.localeName),
-                  formatFcfa(p.flow.moneyOut, t.localeName),
+                  said(p.flow.moneyIn),
+                  said(p.flow.moneyOut),
                 ),
                 excludeSemantics: true,
                 child: Padding(
@@ -360,9 +364,9 @@ class _Categories extends StatelessWidget {
                           style: text.bodySmall,
                         ),
                         const SizedBox(width: 14),
-                        Text(
+                        HideableAmount(
                           formatNumber(c.amount, t.localeName),
-                          style: text.titleSmall,
+                          text.titleSmall,
                         ),
                       ],
                     ),

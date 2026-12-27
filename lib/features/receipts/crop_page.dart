@@ -101,41 +101,38 @@ class _CropPageState extends ConsumerState<CropPage> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final photo = _photo;
-    return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              PageHeader(t.cropTitle, back: true),
-              const SizedBox(height: 8),
-              if (_failed || _notSaved)
-                ProblemText(_failed ? t.photoUnreadable : t.saveProblem)
-              else
-                Text(t.cropHint),
-              Expanded(
-                child: Padding(
-                  // Away from the edges, where Android takes a slide as "back".
-                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
-                  child: photo == null
-                      ? null
-                      : Center(
-                          child: AspectRatio(
-                            aspectRatio: photo.width / photo.height,
-                            child: LayoutBuilder(
-                              builder: (_, box) => _frame(photo, box.biggest),
-                            ),
+    return SubPage.body(
+      title: t.cropTitle,
+      bottom: FilledButton(
+        onPressed: photo == null || _busy ? null : () => _done(photo),
+        child: Text(t.cropDone, textAlign: TextAlign.center),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (_failed || _notSaved)
+              ProblemText(_failed ? t.photoUnreadable : t.saveProblem)
+            else
+              Text(t.cropHint),
+            Expanded(
+              child: Padding(
+                // Away from the edges, where Android takes a slide as "back".
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+                child: photo == null
+                    ? null
+                    : Center(
+                        child: AspectRatio(
+                          aspectRatio: photo.width / photo.height,
+                          child: LayoutBuilder(
+                            builder: (_, box) => _frame(photo, box.biggest),
                           ),
                         ),
-                ),
+                      ),
               ),
-              FilledButton(
-                onPressed: photo == null || _busy ? null : () => _done(photo),
-                child: Text(t.cropDone, textAlign: TextAlign.center),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

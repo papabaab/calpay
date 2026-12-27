@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/widgets.dart';
@@ -16,45 +17,99 @@ class CategoriesPage extends ConsumerStatefulWidget {
 class _CategoriesPageState extends ConsumerState<CategoriesPage> {
   CategoryKind _kind = CategoryKind.expense;
 
+  /// The order just made by hand, until it is saved and read again.
+  List<String>? _moved;
+
   void _open([CategoryInfo? category]) => showSheet<void>(
     context,
     (_) => _CategorySheet(kind: _kind, category: category),
   );
 
+  Future<void> _move(List<CategoryInfo> shown, int from, int to) async {
+    if (from == to) return;
+    final t = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final ids = [for (final c in shown) c.id];
+    ids.insert(to, ids.removeAt(from));
+    setState(() => _moved = ids);
+    try {
+      await ref.read(categoryRepositoryProvider).reorder(ids);
+    } catch (_) {
+      if (mounted) setState(() => _moved = null);
+      messenger.showSnackBar(SnackBar(content: Text(t.saveProblem)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final categories = ref.watch(categoriesProvider);
-    final shown = [...?categories.value?.where((c) => c.kind == _kind)];
-    final archived = shown.where((c) => c.archived);
-    return SubPage(
+    final all = [...?categories.value?.where((c) => c.kind == _kind)];
+    final archived = all.where((c) => c.archived);
+    final shown = [...all.where((c) => !c.archived)];
+    if (_moved case final moved?) {
+      final byId = {for (final c in shown) c.id: c};
+      final first = [for (final id in moved) ?byId.remove(id)];
+      shown
+        ..clear()
+        ..addAll(first)
+        ..addAll(byId.values);
+    }
+    return SubPage.body(
       title: t.categories,
       bottom: FilledButton(onPressed: _open, child: Text(t.newCategory)),
-      children: [
-        Segments(
-          label: t.categories,
-          items: [
-            (id: CategoryKind.expense.name, name: t.expenseCategories),
-            (id: CategoryKind.income.name, name: t.incomeCategories),
-          ],
-          selected: _kind.name,
-          onPick: (k) => setState(() => _kind = CategoryKind.values.byName(k)),
+      // Android's way to move a line: a long press. A screen reader gets the
+      // same moves as actions.
+      body: ReorderableListView.builder(
+        padding: PageFrame.padding,
+        itemCount: shown.length,
+        onReorderStart: (_) => HapticFeedback.mediumImpact(),
+        onReorderItem: (from, to) => _move(shown, from, to),
+        itemBuilder: (_, i) => RowLink(
+          key: ValueKey(shown[i].id),
+          shown[i].name,
+          onTap: () => _open(shown[i]),
         ),
-        const SizedBox(height: 8),
-        if (categories.hasError)
-          LoadFailed(onRetry: () => ref.invalidate(categoriesProvider)),
-        for (final c in shown.where((c) => !c.archived))
-          RowLink(c.name, onTap: () => _open(c)),
-        if (archived.isNotEmpty) ...[
-          const SizedBox(height: 24),
-          Text(
-            t.archivedSection,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          for (final c in archived)
-            RowLink(c.name, muted: true, onTap: () => _open(c)),
-        ],
-      ],
+        header: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Segments(
+              label: t.categories,
+              items: [
+                (id: CategoryKind.expense.name, name: t.expenseCategories),
+                (id: CategoryKind.income.name, name: t.incomeCategories),
+              ],
+              selected: _kind.name,
+              onPick: (k) => setState(() {
+                _kind = CategoryKind.values.byName(k);
+                _moved = null;
+              }),
+            ),
+            const SizedBox(height: 12),
+            if (shown.length > 1)
+              Text(
+                t.categoryOrderHelp,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            if (categories.hasError)
+              LoadFailed(onRetry: () => ref.invalidate(categoriesProvider)),
+          ],
+        ),
+        footer: archived.isEmpty
+            ? null
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: 24),
+                  Text(
+                    t.archivedSection,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  for (final c in archived)
+                    RowLink(c.name, muted: true, onTap: () => _open(c)),
+                ],
+              ),
+      ),
     );
   }
 }

@@ -149,6 +149,7 @@ class _ChangeAccount extends ConsumerWidget {
       onPopInvokedWithResult: (_, _) => ref.read(lockProvider.notifier).lock(),
       child: SubPage(
         title: t.changeAccount,
+        settings: false, // out of reach until signed in
         children: [
           Text(t.changeAccountBody),
           const SizedBox(height: 24),

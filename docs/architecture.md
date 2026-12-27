@@ -442,7 +442,7 @@ Notes:
 - Deleting a receipt erases its photo and draft for good. Only the empty record stays, marked as deleted. The photo of a deleted entry is erased at the next unlock, when the deletion can no longer be undone.
 - There is one budget per category and month. Removing it adds a limit of zero from the current month, so past months keep theirs.
 - `amount` is always positive, except for a revaluation, where it is signed. The kind of entry gives the direction.
-- A small settings table keeps the last used account, the last rate per currency, the last backup date, the linked Google user ID and email, whether the owner is signed out, the chosen language, whether budget alerts are off, what each budget had reached at the last check, and whether the AI notice was accepted. The Google account, the sign-out and the agreement to the AI stay on the phone: a backup does not contain them.
+- A small settings table keeps the last used account, the last rate per currency, the last backup date, the linked Google user ID and email, whether the owner is signed out, the chosen language, whether budget alerts are off, what each budget had reached at the last check, the order of the categories, and whether the AI notice was accepted. The Google account, the sign-out and the agreement to the AI stay on the phone: a backup does not contain them.
 
 ### White Box: AI gateway
 
@@ -776,7 +776,7 @@ These are conditions, not options:
 
 | Threat | Protection |
 |---|---|
-| Someone picks up the unlocked phone | Lock on every screen that shows data. Content is hidden in the recent apps view. |
+| Someone picks up the unlocked phone | Lock on every screen that shows data. Content is hidden in the recent apps view. The amounts of Cashflow and Accounts are hidden at each unlock, until the eye on their card is touched. |
 | The database file is copied off the phone | Encrypted with a random key kept in Android Keystore. |
 | The backup file is found by someone else | Encrypted with the owner's password. A minimum length is enforced. |
 | Another app or script uses the AI quota | Firebase App Check. |
@@ -828,6 +828,7 @@ These are conditions, not options:
 - Income and expense are never told apart by colour alone. Text scaling and screen readers are supported.
 - Every question to the owner comes in a panel from the bottom of the screen (a warning, a confirmation, a short form, a calendar), never in a centred alert. A test checks it.
 - Default categories are created in the phone's language and can then be renamed.
+- The header of a page stays in place while its content scrolls, with the settings at the top right. Only the pages from which the settings cannot be reached go without that button: locked, sign-in and first accounts. On a phone held sideways, the header leaves its room to the field while the keyboard is open.
 
 ## 8.7 Testing
 

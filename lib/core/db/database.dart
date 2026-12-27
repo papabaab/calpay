@@ -267,3 +267,13 @@ const balanceSql = '''
         FROM entries WHERE account_id = a.id AND deleted_at IS NULL), 0)
     + coalesce((SELECT sum(amount)
         FROM entries WHERE to_account_id = a.id AND deleted_at IS NULL), 0))''';
+
+/// The owner's order of the categories: a JSON list of IDs in the settings, as
+/// it is one choice and not a fact about each category.
+const categoryOrderKey = 'category_order';
+
+/// Place of the category [id] in that order. Null, so to be put last: added
+/// since, or nothing was ever moved.
+String categoryPlace(String id) => '''
+  (SELECT o.key FROM json_each((SELECT s.value FROM settings s
+     WHERE s.key = '$categoryOrderKey')) o WHERE o.value = $id)''';

@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:calpay/core/data/account_repository.dart';
+import 'package:calpay/core/data/budget_repository.dart';
 import 'package:calpay/core/data/category_repository.dart';
 import 'package:calpay/core/data/entry_repository.dart';
 import 'package:calpay/core/data/starter_data.dart';
@@ -516,6 +517,47 @@ void main() {
       }
       await spend(500);
       expect(await totals(), {'Autre nom': 500});
+    });
+
+    test('the order chosen by hand is the same everywhere', () async {
+      Future<List<String>> forms() async => [
+        for (final c in await entries.watchExpenseCategoryNames().first) c.name,
+      ];
+      Future<List<String>> budgets() async => [
+        for (final b in await BudgetRepository(
+          db,
+        ).watchMonth(Day(2026, 12, 25)).first)
+          if (b.id != BuiltInCategory.fees) b.name,
+      ];
+      final before = await forms();
+      expect(await budgets(), before);
+      final income = [
+        for (final c in await categories.watchAll().first)
+          if (c.kind == CategoryKind.income) c.id,
+      ];
+
+      // The last one first. An ID that no longer exists is left out.
+      final seen = <List<String>>[];
+      final listening = entries.watchExpenseCategoryNames().listen(
+        (all) => seen.add([for (final c in all) c.name]),
+      );
+      await pumpEventQueue();
+      await categories.reorder([await categoryId(before.last), 'gone']);
+      await pumpEventQueue();
+      await listening.cancel();
+      final wanted = [before.last, ...before.take(before.length - 1)];
+      expect(seen, [before, wanted]); // the open screens follow
+      expect(await forms(), wanted);
+      expect(await budgets(), wanted);
+      expect([
+        for (final c in await categories.watchAll().first)
+          if (c.kind == CategoryKind.income) c.id,
+      ], income);
+
+      // A new one goes last, a renamed one keeps its place.
+      await categories.add('Sport', CategoryKind.expense);
+      await categories.rename(await categoryId(before.last), 'Autre nom');
+      expect(await forms(), ['Autre nom', ...wanted.skip(1), 'Sport']);
     });
 
     test('an empty name is refused', () {

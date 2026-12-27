@@ -141,24 +141,11 @@ class _WholePhoto extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
-              child: PageHeader(t.receiptPhoto, back: true),
-            ),
-            Expanded(
-              child: InteractiveViewer(
-                maxScale: 6,
-                child: Center(
-                  child: Image.memory(photo, excludeFromSemantics: true),
-                ),
-              ),
-            ),
-          ],
-        ),
+    return SubPage.body(
+      title: t.receiptPhoto,
+      body: InteractiveViewer(
+        maxScale: 6,
+        child: Center(child: Image.memory(photo, excludeFromSemantics: true)),
       ),
     );
   }

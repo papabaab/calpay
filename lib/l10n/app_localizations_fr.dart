@@ -605,6 +605,19 @@ class AppLocalizationsFr extends AppLocalizations {
   String get hidePassword => 'Masquer le mot de passe';
 
   @override
+  String get showAmounts => 'Afficher les montants';
+
+  @override
+  String get hideAmounts => 'Masquer les montants';
+
+  @override
+  String get amountHidden => 'Montant masqué';
+
+  @override
+  String get categoryOrderHelp =>
+      'Appuyez longuement sur une catégorie, puis glissez-la pour changer l’ordre.';
+
+  @override
   String get filePassword => 'Mot de passe du fichier';
 
   @override

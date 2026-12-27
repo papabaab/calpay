@@ -137,23 +137,13 @@ class _Tab extends StatelessWidget {
 
 /// Title and content of a tab.
 class TabPage extends StatelessWidget {
-  const TabPage({
-    super.key,
-    required this.title,
-    required this.children,
-    this.trailing,
-  });
+  const TabPage({super.key, required this.title, required this.children});
   final String title;
-  final Widget? trailing;
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
-    children: [
-      PageHeader(title, trailing: trailing),
-      const SizedBox(height: 16),
-      ...children,
-    ],
+  Widget build(BuildContext context) => PageFrame(
+    header: PageHeader(title),
+    child: ListView(padding: PageFrame.padding, children: children),
   );
 }

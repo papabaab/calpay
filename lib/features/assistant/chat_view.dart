@@ -190,109 +190,101 @@ class _ChatViewState extends ConsumerState<ChatView> {
     final lastTurn = _asked == null && _problem == null
         ? _turns.length - 1
         : -1;
-    return Column(
-      children: [
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                PageHeader(t.navAssistant),
-                const SizedBox(height: 16),
-                widget.sides,
-                if (_turns.isEmpty && _asked == null) ...[
-                  Text(t.chatIntro),
-                  const SizedBox(height: 10),
-                  Text(t.chatSent, style: small),
-                  const SizedBox(height: 18),
-                  for (final example in [
-                    t.chatExampleSpent,
-                    t.chatExampleBudgets,
-                    t.chatExampleGoals,
-                  ]) ...[
-                    OutlinedButton(
-                      onPressed: ask(example),
-                      child: Text(example, textAlign: TextAlign.center),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                ],
-                for (final (i, turn) in _turns.indexed) ...[
-                  _Question(
-                    turn.said.question,
-                    key: i == lastTurn ? _last : ValueKey(i),
-                  ),
-                  Semantics(
-                    liveRegion: i == lastTurn,
+    return PageFrame(
+      header: PageHeader(t.navAssistant),
+      bottom: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: Semantics(
+              label: t.chatField,
+              child: TextField(
+                controller: _text,
+                minLines: 1,
+                maxLines: 3,
+                maxLength: 500,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  // Already said by the label.
+                  hint: ExcludeSemantics(
                     child: Text(
-                      _unbroken(turn.saved ? t.chatSaved : turn.said.answer),
+                      t.chatField,
+                      style: const TextStyle(color: AppColors.muted),
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  for (final r in turn.results) _Figures(r),
-                  if (turn.proposals.isNotEmpty && !turn.saved)
-                    FilledButton(
-                      onPressed: () => _review(turn),
-                      child: Text(
-                        t.chatReview(turn.proposals.length),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  const SizedBox(height: 14),
-                ],
-                if (_asked case final question?) ...[
-                  _Question(question, key: _last),
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(t.chatSending, style: small),
-                  ),
-                ],
-                if (_problem case final p?) ProblemText(p, key: _last),
-                if (_detail case final d?) Text(d, style: small),
-              ],
+                  counterText: '',
+                ),
+                onChanged: (_) => setState(() {}),
+              ),
             ),
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: Semantics(
-                  label: t.chatField,
-                  child: TextField(
-                    controller: _text,
-                    minLines: 1,
-                    maxLines: 3,
-                    maxLength: 500,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: InputDecoration(
-                      // Already said by the label.
-                      hint: ExcludeSemantics(
-                        child: Text(
-                          t.chatField,
-                          style: const TextStyle(color: AppColors.muted),
-                        ),
-                      ),
-                      counterText: '',
-                    ),
-                    onChanged: (_) => setState(() {}),
-                  ),
+          const SizedBox(width: 8),
+          IconButton.filled(
+            onPressed: ask(typed),
+            tooltip: t.chatSend,
+            icon: const Icon(Icons.arrow_upward_rounded),
+            style: IconButton.styleFrom(fixedSize: const Size.square(50)),
+          ),
+        ],
+      ),
+      child: SingleChildScrollView(
+        padding: PageFrame.padding,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            widget.sides,
+            if (_turns.isEmpty && _asked == null) ...[
+              Text(t.chatIntro),
+              const SizedBox(height: 10),
+              Text(t.chatSent, style: small),
+              const SizedBox(height: 18),
+              for (final example in [
+                t.chatExampleSpent,
+                t.chatExampleBudgets,
+                t.chatExampleGoals,
+              ]) ...[
+                OutlinedButton(
+                  onPressed: ask(example),
+                  child: Text(example, textAlign: TextAlign.center),
+                ),
+                const SizedBox(height: 10),
+              ],
+            ],
+            for (final (i, turn) in _turns.indexed) ...[
+              _Question(
+                turn.said.question,
+                key: i == lastTurn ? _last : ValueKey(i),
+              ),
+              Semantics(
+                liveRegion: i == lastTurn,
+                child: Text(
+                  _unbroken(turn.saved ? t.chatSaved : turn.said.answer),
                 ),
               ),
-              const SizedBox(width: 8),
-              IconButton.filled(
-                onPressed: ask(typed),
-                tooltip: t.chatSend,
-                icon: const Icon(Icons.arrow_upward_rounded),
-                style: IconButton.styleFrom(fixedSize: const Size.square(50)),
+              const SizedBox(height: 10),
+              for (final r in turn.results) _Figures(r),
+              if (turn.proposals.isNotEmpty && !turn.saved)
+                FilledButton(
+                  onPressed: () => _review(turn),
+                  child: Text(
+                    t.chatReview(turn.proposals.length),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              const SizedBox(height: 14),
+            ],
+            if (_asked case final question?) ...[
+              _Question(question, key: _last),
+              Semantics(
+                liveRegion: true,
+                child: Text(t.chatSending, style: small),
               ),
             ],
-          ),
+            if (_problem case final p?) ProblemText(p, key: _last),
+            if (_detail case final d?) Text(d, style: small),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

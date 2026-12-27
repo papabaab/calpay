@@ -836,7 +836,7 @@ Most scenarios were run on the emulator or by tests, with invented data. On the 
 
 **Closed on 27 December 2026 by the owner, who had accepted version 1 and chose not to wait.** So these are not checked on the owner's phone:
 
-- A real reminder. At closing time, the first one was still scheduled for that day at 9:00.
+- A real reminder. At closing time, the first one was still scheduled for that day at 9:00. **It came later that morning:** Android's records show it on the owner's phone at 9:20, in the announced window.
 - QS-07 with number 13: typing the amount within 2 seconds of opening the closed app.
 - QS-10: what the recent apps view shows.
 - A list on the Liste rapide side.
@@ -844,6 +844,20 @@ Most scenarios were run on the emulator or by tests, with invented data. On the 
 - The receipt screens that were not drawn, which the owner has not explicitly approved.
 
 **Refs:** QS-01 to QS-15, FR-21, ADR-09, [10.2](architecture.md#102-quality-scenarios)
+
+---
+
+# After version 1
+
+## Improvements asked by the owner on 27 December 2026
+
+- **The eye.** On the cards of Cashflow and Accounts, one touch shows or hides every amount of both tabs: the cards, the balance of each account, the total of each category, and what a screen reader says of the bars. They are hidden at each unlock and nothing is saved. The owner confirmed that hidden is the right default. The percentages, the bars and the other pages stay readable.
+- **Fixed headers.** `PageFrame` in `widgets.dart` holds the header and the main button around what scrolls. Every page with a header uses it, except quick add, which has its own.
+- **Settings everywhere.** The button is part of `PageHeader`. From a page opened in the settings, it goes back to them.
+- **Order of the categories.** A long press then a slide, in Settings, Categories. The order also applies to the forms, quick add and the categories without a budget. "Where the money went" stays sorted by amount. It is a list of IDs in the settings table: no change to the tables, so no migration, and a backup carries it.
+- **Tests:** `header_test.dart`, and the order in `entries_test.dart`.
+- **Tried on the emulator** over the existing trial data: the eye, the headers, two moves, and the order after a restart. Then the signed number 14, installed over 13 there.
+- **Installed on the owner's phone** the same day, number 14 over 13, after the owner's backup of 11:30 was copied to the computer (same SHA-256). It opened without a crash. What it shows once unlocked is for the owner to check.
 
 ---
 

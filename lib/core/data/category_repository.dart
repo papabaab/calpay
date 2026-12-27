@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 
 import '../db/database.dart';
@@ -34,6 +36,13 @@ class CategoryRepository {
             ..where((c) => c.deletedAt.isNull())
             ..orderBy([
               (c) => OrderingTerm.asc(c.archived),
+              (_) => OrderingTerm.asc(
+                CustomExpression<int>(
+                  categoryPlace('categories.id'),
+                  watchedTables: [_db.settings],
+                ),
+                nulls: NullsOrder.last,
+              ),
               (c) => OrderingTerm.asc(c.createdAt),
               (c) => OrderingTerm.asc(c.rowId),
             ]))
@@ -68,6 +77,21 @@ class CategoryRepository {
       updatedAt: Value(_clock().toUtc()),
     ),
   );
+
+  /// Puts [ids] first, in this order, on every screen that lists categories by
+  /// name. The others keep their order, after them.
+  Future<void> reorder(List<String> ids) => _db.transaction(() async {
+    final all = [for (final c in await watchAll().first) c.id];
+    final order = {...ids.where(all.contains), ...all};
+    await _db
+        .into(_db.settings)
+        .insertOnConflictUpdate(
+          SettingsCompanion.insert(
+            key: categoryOrderKey,
+            value: jsonEncode([...order]),
+          ),
+        );
+  });
 
   /// An archived category leaves the forms. Past figures keep it.
   Future<void> setArchived(CategoryInfo category, bool archived) {

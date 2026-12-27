@@ -603,6 +603,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hidePassword => 'Hide password';
 
   @override
+  String get showAmounts => 'Show amounts';
+
+  @override
+  String get hideAmounts => 'Hide amounts';
+
+  @override
+  String get amountHidden => 'Amount hidden';
+
+  @override
+  String get categoryOrderHelp =>
+      'Press and hold a category, then drag it to change the order.';
+
+  @override
   String get filePassword => 'File password';
 
   @override

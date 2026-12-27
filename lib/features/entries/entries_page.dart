@@ -100,107 +100,104 @@ class _EntriesPageState extends ConsumerState<EntriesPage> {
       rows.add(line);
     }
 
-    return Scaffold(
-      body: SafeArea(
-        child: CustomScrollView(
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
-              sliver: SliverList.list(
-                children: [
-                  PageHeader(t.entries, back: true),
-                  const SizedBox(height: 14),
-                  Semantics(
-                    container: true,
-                    label: t.filterByCategory,
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final c in [
-                          (id: null, name: t.all),
-                          for (final c in totals) (id: c.id, name: c.name),
-                        ])
-                          Choice.chip(
-                            label: c.name,
-                            selected: c.id == _categoryId,
-                            onTap: () => setState(() {
-                              _categoryId = c.id;
-                              _limit = _page;
-                              _openId = null;
-                              _lines = const [];
-                            }),
+    return SubPage.body(
+      title: t.entries,
+      body: CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+            sliver: SliverList.list(
+              children: [
+                Semantics(
+                  container: true,
+                  label: t.filterByCategory,
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final c in [
+                        (id: null, name: t.all),
+                        for (final c in totals) (id: c.id, name: c.name),
+                      ])
+                        Choice.chip(
+                          label: c.name,
+                          selected: c.id == _categoryId,
+                          onTap: () => setState(() {
+                            _categoryId = c.id;
+                            _limit = _page;
+                            _openId = null;
+                            _lines = const [];
+                          }),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  formatPeriod(widget.period, t.localeName),
+                  style: text.bodySmall,
+                ),
+                Text(
+                  chosen?.kind == CategoryKind.income
+                      ? t.receivedIn(formatFcfa(chosen!.amount, t.localeName))
+                      : t.spentIn(
+                          formatFcfa(
+                            _categoryId == null ? spent : chosen?.amount ?? 0,
+                            t.localeName,
                           ),
-                      ],
-                    ),
+                        ),
+                  style: text.titleSmall,
+                ),
+                if (lines.hasError)
+                  LoadFailed(
+                    onRetry: () => ref.invalidate(linesProvider(query)),
+                  )
+                else if (lines.hasValue && _lines.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 24),
+                    child: Text(t.noEntries),
                   ),
-                  const SizedBox(height: 12),
-                  Text(
-                    formatPeriod(widget.period, t.localeName),
-                    style: text.bodySmall,
-                  ),
-                  Text(
-                    chosen?.kind == CategoryKind.income
-                        ? t.receivedIn(formatFcfa(chosen!.amount, t.localeName))
-                        : t.spentIn(
-                            formatFcfa(
-                              _categoryId == null ? spent : chosen?.amount ?? 0,
-                              t.localeName,
-                            ),
-                          ),
-                    style: text.titleSmall,
-                  ),
-                  if (lines.hasError)
-                    LoadFailed(
-                      onRetry: () => ref.invalidate(linesProvider(query)),
-                    )
-                  else if (lines.hasValue && _lines.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 24),
-                      child: Text(t.noEntries),
-                    ),
-                ],
-              ),
+              ],
             ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 96),
-              sliver: SliverList.builder(
-                itemCount: rows.length,
-                itemBuilder: (context, i) {
-                  if (i == rows.length - 1 && _lines.length >= _limit) {
-                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                      if (mounted && _lines.length >= _limit) {
-                        setState(() => _limit += _page);
-                      }
-                    });
-                  }
-                  return switch (rows[i]) {
-                    final EntryLine line => _Line(
-                      line,
-                      open: line.id == _openId,
-                      onTap: () => setState(
-                        () => _openId = line.id == _openId ? null : line.id,
-                      ),
-                      onDelete: () => _delete(line),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 96),
+            sliver: SliverList.builder(
+              itemCount: rows.length,
+              itemBuilder: (context, i) {
+                if (i == rows.length - 1 && _lines.length >= _limit) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted && _lines.length >= _limit) {
+                      setState(() => _limit += _page);
+                    }
+                  });
+                }
+                return switch (rows[i]) {
+                  final EntryLine line => _Line(
+                    line,
+                    open: line.id == _openId,
+                    onTap: () => setState(
+                      () => _openId = line.id == _openId ? null : line.id,
                     ),
-                    final iso => Padding(
-                      padding: const EdgeInsets.only(top: 12, bottom: 2),
-                      child: Semantics(
-                        header: true,
-                        child: Text(
-                          formatDay(Day.parse(iso as String), t.localeName),
-                          style: text.bodySmall?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
+                    onDelete: () => _delete(line),
+                  ),
+                  final iso => Padding(
+                    padding: const EdgeInsets.only(top: 12, bottom: 2),
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        formatDay(Day.parse(iso as String), t.localeName),
+                        style: text.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
-                  };
-                },
-              ),
+                  ),
+                };
+              },
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
