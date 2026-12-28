@@ -683,7 +683,7 @@ A forgotten password cannot be recovered. The app says so before creating the fi
 
 ## 6.7 First launch and Google account
 
-1. **First launch:** creation of the database key, a welcome page, first accounts with opening balances, then the notice on what AI features send. No account and no internet are needed. Stopped before the accounts are saved, it starts again.
+1. **First launch:** creation of the database key, a welcome page, first accounts with their balances, then the notice on what AI features send. No account and no internet are needed. Stopped before the accounts are saved, it starts again. Four accounts are proposed (cash, Orange Money, Wave, bank): the owner removes those that do not exist and adds others. An amount left empty is 0.
 2. **Every later launch:** locked. Google and Firebase are never started at launch.
 3. **Google account:** asked when automatic backup is turned on, and at no other time. It only says whose Drive receives the files.
 4. **Unlinking,** in Settings: automatic backup stops, its password is erased and the account is forgotten. The app stays open and the data does not move. Files already sent stay in the Drive. To use another account, unlink, then turn the backup on again.
@@ -752,6 +752,16 @@ flowchart TB
 
 By default, App Check accepts only apps recognised by Google Play. For an app installed directly, Firebase's documented settings are: `PLAY_RECOGNIZED` not required, `LICENSED` not required, and minimum level "Device integrity". These must be tightened when the app moves to Google Play.
 
+### Updates of the installed app
+
+Calpay is not on a store, so GitHub builds and publishes it (`.github/workflows/release.yml`, [ADR-11](#adr-11-updates-published-by-github)).
+
+1. Each push to `main` is analysed and tested. When `pubspec.yaml` holds a version that has no release yet, the APK is built, signed, checked against the known certificate, and published under a tag such as `v0.1.0-19`.
+2. When the settings page opens, Calpay asks GitHub for the last tag. It compares the build numbers, and shows the new version if there is one. Offline or refused, it shows nothing.
+3. The owner touches it: the browser downloads the APK and Android installs it. Calpay has no permission to install apps itself. Android refuses a file signed with another key.
+
+GitHub sees the address of the connection, and nothing about the owner's data. There is nothing of this on iPhone, which installs no app this way.
+
 ### Moving to public release
 
 These are conditions, not options:
@@ -760,6 +770,7 @@ These are conditions, not options:
 2. The model name moves to Firebase Remote Config, so a retired model can be replaced without an app update.
 3. App Check settings are tightened for Google Play.
 4. Onboarding, privacy policy and account deletion are added.
+5. The build for Google Play goes without the update from GitHub, which the store forbids.
 
 ## 7.3 iPhone
 
@@ -985,6 +996,16 @@ All decisions date from 25 December 2026. "Accepted" means the owner chose it in
 
 **Consequences.** The first launch works offline, and Calpay creates no account on its side. Data is no longer tied to one Google account, so a future sync will have to ask for one.
 
+## ADR-11: Updates published by GitHub
+
+**Status:** Accepted on 28 December 2026.
+
+**Context.** Each new version was installed by cable from the Mac.
+
+**Decision.** GitHub signs and publishes every new version pushed to `main` once the tests pass, without another approval: the owner chose this over approving each version, and over signing on the Mac only. The signing key is copied into the encrypted secrets of an environment that only `main` can use. The owner sends it, with `tool/send_key_to_github.sh`.
+
+**Consequences.** A push with a new version number is a release. Whoever takes over the GitHub account, or can push to `main`, can sign an update that reads the data of whoever installs it (R-10). The workflow uses one outside action, named by its content.
+
 ---
 
 # 10. Quality Requirements
@@ -1038,6 +1059,8 @@ Target figures other than the 5 seconds in QS-06 were proposed by the author and
 | R-07 | Riverpod and Drift are both new to the developer | Slower start | Begin with one complete slice: add an expense and see it in cashflow |
 | R-08 | Receipts are badly printed, handwritten or in mixed languages | Wrong drafts, lost trust | Review screen with the photo beside the draft; test with varied invented receipts |
 | R-09 | Someone holding the phone adds false entries while the app is locked | Small nuisance | Accepted; entries can be deleted after unlocking |
+| R-10 | Someone takes over the GitHub account and publishes a false update | The data of whoever installs it can be read | **Accepted by the owner.** Two-factor sign-in on GitHub, key given to `main` only, nothing installs without the owner's touch |
+| R-11 | The releases are public: someone else installs Calpay and uses its free AI | Shared quota, and their content read by Google under the owner's project | The notice comes before the first request, and nothing can be billed. The conditions of [section 7.2](#moving-to-public-release) still hold before Calpay is offered to anyone |
 
 ## 11.2 Technical debts accepted from the start
 

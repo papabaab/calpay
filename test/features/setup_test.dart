@@ -48,25 +48,61 @@ void main() {
     await settle(tester);
 
     final fields = find.byType(TextField);
-    await tap(tester, find.text('Continuer'));
-    expect(find.textContaining('au moins un compte'), findsOneWidget);
-    await tester.enterText(fields.at(2), '-'); // bank: not a number yet
+    expect(fields, findsNWidgets(4));
+    await tester.enterText(fields.at(3), '-'); // bank: not a number yet
     await tap(tester, find.text('Continuer'));
     expect(await saved(app), isEmpty);
 
-    await tester.enterText(fields.at(2), '-400 000');
+    await tester.enterText(fields.at(3), '-400 000');
     await tester.enterText(fields.at(0), '25 000');
-    await tester.enterText(fields.at(3), '0');
+    await tester.enterText(fields.at(1), '7');
     await settle(tester);
+    // The figures of the others stay with their account.
+    await tap(tester, find.byTooltip('Retirer Orange Money'));
     expect(figure('\u2212375 000 FCFA'), findsOneWidget);
+
+    await tap(tester, find.text('Ajouter un compte'));
+    await tap(tester, find.text('Ajouter'));
+    expect(find.textContaining('de 1 à 60'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, ' Tontine ');
+    await tap(tester, find.text('Mobile money'));
+    await tap(tester, find.text('Argent liquide').last);
+    await tap(tester, find.text('Ajouter'));
+    expect(find.text('Tontine'), findsOneWidget);
+    await tester.enterText(fields.at(3), '1 000');
+
     await tap(tester, find.text('Continuer'));
     await tester.tap(find.text('Continuer sans l’IA'));
     await settle(tester);
     expect(find.text('Cashflow'), findsWidgets);
     expect(
-      [for (final a in await saved(app)) (a.name, a.balance)],
-      [('Espèces', 25000), ('Banque', -400000), ('Crypto', 0)],
+      [for (final a in await saved(app)) (a.name, a.kind, a.balance)],
+      [
+        ('Espèces', AccountKind.cash, 25000),
+        ('Wave', AccountKind.mobileMoney, 0), // left empty
+        ('Compte bancaire', AccountKind.bank, -400000),
+        ('Tontine', AccountKind.cash, 1000),
+      ],
     );
+  });
+
+  testWidgets('every proposed account can go, but one is needed', (
+    tester,
+  ) async {
+    final app = await TestApp.start(
+      tester,
+      signedIn: false,
+      accounts: false,
+      unlocked: false,
+    );
+    await tap(tester, begin);
+    for (final name in ['Espèces', 'Orange Money', 'Wave', 'Compte bancaire']) {
+      await tap(tester, find.byTooltip('Retirer $name'));
+    }
+    expect(find.byType(TextField), findsNothing);
+    await tap(tester, find.text('Continuer'));
+    expect(find.textContaining('au moins un compte'), findsOneWidget);
+    expect(await saved(app), isEmpty);
   });
 
   testWidgets('the whole app works without Google nor internet', (
@@ -139,8 +175,18 @@ void main() {
         textScale: scale,
       );
       await tap(tester, begin);
+      await tester.enterText(find.byType(TextField).first, '99999999999999');
       await tap(tester, find.text('Continuer'));
       expect(accountsTitle, findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Ajouter un compte'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tap(tester, find.text('Ajouter un compte'));
+      await tap(tester, find.text('Annuler'));
+      await tester.drag(find.byType(ListView), const Offset(0, 2000));
+      await settle(tester);
       // On a phone held sideways, the keyboard takes the room of the title. The
       // field being typed in stays, and so does its keyboard.
       await tap(tester, find.byType(TextField).first);

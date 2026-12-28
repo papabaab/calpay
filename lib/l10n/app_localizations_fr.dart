@@ -492,20 +492,16 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get firstAccountsHelp =>
-      'Indiquez ce que vous avez maintenant. Laissez vide ce que vous n’utilisez pas.';
+      'Gardez les comptes que vous utilisez et indiquez ce qu’ils contiennent maintenant. Un montant vide compte pour 0.';
 
   @override
-  String get firstAccountsEmpty =>
-      'Remplissez au moins un compte. Écrivez 0 s’il est vide.';
+  String get firstAccountsEmpty => 'Ajoutez au moins un compte.';
 
   @override
   String get total => 'Total';
 
   @override
   String get cashAccount => 'Espèces';
-
-  @override
-  String get cryptoAccount => 'Crypto';
 
   @override
   String get next => 'Continuer';
@@ -1421,4 +1417,37 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get unlinkGoogleBody =>
       'La sauvegarde automatique s’arrête, et Calpay oublie ce compte. Vos données restent sur ce téléphone, et les sauvegardes déjà envoyées restent dans votre Google Drive.';
+
+  @override
+  String updateAvailable(String version) {
+    return 'Version $version disponible';
+  }
+
+  @override
+  String get updateBody =>
+      'Votre navigateur télécharge le fichier. Ouvrez-le ensuite pour l’installer : Android peut vous demander d’autoriser votre navigateur à installer des apps. Vos données restent sur ce téléphone.';
+
+  @override
+  String get updateBackup => 'Par prudence, créez-en une avant d’installer.';
+
+  @override
+  String get updateDownload => 'Télécharger';
+
+  @override
+  String get updateLater => 'Plus tard';
+
+  @override
+  String get updateNoBrowser =>
+      'Aucun navigateur ne s’est ouvert sur ce téléphone.';
+
+  @override
+  String get bankAccount => 'Compte bancaire';
+
+  @override
+  String get addAccount => 'Ajouter un compte';
+
+  @override
+  String removeAccount(String name) {
+    return 'Retirer $name';
+  }
 }

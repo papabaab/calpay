@@ -1,0 +1,90 @@
+# Every push to main is tested. When pubspec.yaml holds a version not published
+# yet, the signed APK is then published, and Calpay offers it in its settings.
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  FLUTTER: 3.44.1
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      new: ${{ steps.version.outputs.new }}
+    steps:
+      # The only action used, named by its content: the signing key passes near.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: version
+        run: |
+          tag="v$(sed -nE 's/^version: ([0-9.]+)\+([0-9]+)$/\1-\2/p' pubspec.yaml)"
+          [[ "$tag" =~ ^v[0-9.]+-[0-9]+$ ]]
+          found="$(git ls-remote --tags origin "refs/tags/$tag")"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "new=$([ -z "$found" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - name: Install Flutter
+        run: |
+          git clone --quiet --depth 1 --branch "$FLUTTER" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze
+      - run: flutter test
+
+  release:
+    needs: test
+    if: needs.test.outputs.new == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    # Holds the signing key, and gives it to the main branch only.
+    environment: release
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.test.outputs.tag }}
+      CERTIFICATE: 3275441ef3dadcc7f6609170fbb17bc53545d17fe51751fcf84fc23050d9b1bf
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Flutter
+        run: |
+          git clone --quiet --depth 1 --branch "$FLUTTER" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - name: Build the signed APK
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_PROPERTIES: ${{ secrets.SIGNING_PROPERTIES }}
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64" CALPAY_SIGNING="$RUNNER_TEMP/signing"
+          trap 'rm -rf "$CALPAY_SIGNING"' EXIT
+          (umask 077 && mkdir "$CALPAY_SIGNING")
+          printf '%s' "$SIGNING_KEY" | base64 --decode > "$CALPAY_SIGNING/calpay.p12"
+          printf '%s\n' "$SIGNING_PROPERTIES" > "$CALPAY_SIGNING/key.properties"
+          unset SIGNING_KEY SIGNING_PROPERTIES
+          flutter build apk --release --target-platform android-arm64
+          mv build/app/outputs/flutter-apk/app-release.apk calpay.apk
+      - name: Check the signature
+        # Signed with another key, no phone would accept it as an update.
+        run: |
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)"
+          signer="$("$tools/apksigner" verify --print-certs calpay.apk)"
+          echo "$signer"
+          [[ "$signer" == *"SHA-256 digest: $CERTIFICATE"* ]]
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$TAG" calpay.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Calpay ${TAG#v}" --latest --generate-notes

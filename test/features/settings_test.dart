@@ -9,6 +9,7 @@ import 'package:calpay/core/db/open.dart';
 import 'package:calpay/features/access/google.dart';
 import 'package:calpay/features/access/lock.dart';
 import 'package:calpay/features/plan/reminders.dart';
+import 'package:calpay/features/settings/update.dart';
 import 'package:calpay/l10n/app_localizations.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/material.dart';
@@ -379,5 +380,54 @@ void main() {
     expect(newKey, isNot(oldKey));
     await tap(tester, find.text('Commencer'));
     await waitFor(find.text('Vos comptes aujourd’hui'));
+  });
+
+  test('only a higher build number is an update', () {
+    expect(newerThan('0.1.0 (19)', 'v0.1.0-20'), '0.1.0 (20)');
+    expect(newerThan('0.1.0 (99)', 'v0.2.0-100'), '0.2.0 (100)');
+    for (final tag in ['v0.1.0-19', 'v0.2.0-9', 'v0.1.0', '', 'v1-20-x']) {
+      expect(newerThan('0.1.0 (19)', tag), isNull, reason: tag);
+    }
+  });
+
+  testWidgets('a new version is offered, and only then', (tester) async {
+    final app = await TestApp.start(tester);
+    var tag = 'v0.1.0-1';
+    var browser = false;
+    var opened = 0;
+    app.updates = (
+      latest: () async => tag.isEmpty ? throw StateError('offline') : tag,
+      download: () async {
+        opened++;
+        return browser;
+      },
+    );
+    final link = find.text('Version 0.1.0 (9999) disponible');
+    Future<void> openSettings() async {
+      await app.open();
+      await tester.tap(find.byIcon(Icons.lock_outline));
+      await settle(tester);
+      await tester.tap(find.byTooltip('Réglages'));
+      await settle(tester);
+      expect(find.text('Version $appVersion'), findsOneWidget);
+    }
+
+    for (tag in ['v0.1.0-1', '']) {
+      await openSettings();
+      expect(find.textContaining('disponible'), findsNothing);
+    }
+    tag = 'v0.1.0-9999';
+    await openSettings();
+    await tester.tap(link);
+    await settle(tester);
+    expect(find.textContaining('Vos données restent'), findsOneWidget);
+    await tester.tap(find.text('Télécharger'));
+    await settle(tester);
+    expect(find.textContaining('Aucun navigateur'), findsOneWidget);
+    browser = true;
+    await tester.tap(find.text('Télécharger'));
+    await settle(tester);
+    expect(find.text('Télécharger'), findsNothing); // the panel is closed
+    expect(opened, 2);
   });
 }

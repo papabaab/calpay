@@ -13,7 +13,14 @@ import '../accounts/accounts_page.dart' show accountKindName;
 import '../backup/backup_section.dart';
 import 'setup.dart';
 
-/// What the owner has today, one field per kind of account.
+typedef _First = ({
+  String name,
+  AccountKind kind,
+  TextEditingController balance,
+});
+
+/// What the owner has today. The usual accounts are proposed: the owner removes
+/// those that do not exist and adds the missing ones.
 class FirstAccountsPage extends ConsumerStatefulWidget {
   const FirstAccountsPage({super.key});
 
@@ -22,44 +29,75 @@ class FirstAccountsPage extends ConsumerStatefulWidget {
 }
 
 class _FirstAccountsPageState extends ConsumerState<FirstAccountsPage> {
-  final _fields = {
-    for (final kind in AccountKind.values) kind: TextEditingController(),
-  };
+  /// Null until the language is known.
+  List<_First>? _proposed;
+  List<_First> get _accounts => _proposed!;
   bool _checked = false;
   bool _saving = false;
   String? _problem;
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final t = AppLocalizations.of(context);
+    _proposed ??= [
+      _first(t.cashAccount, AccountKind.cash),
+      _first('Orange Money', AccountKind.mobileMoney),
+      _first('Wave', AccountKind.mobileMoney),
+      _first(t.bankAccount, AccountKind.bank),
+    ];
+  }
+
+  @override
   void dispose() {
-    for (final field in _fields.values) {
-      field.dispose();
+    for (final account in _accounts) {
+      account.balance.dispose();
     }
     super.dispose();
   }
 
-  static String _name(AccountKind kind, AppLocalizations t) => switch (kind) {
-    AccountKind.cash => t.cashAccount,
-    AccountKind.crypto => t.cryptoAccount,
-    _ => accountKindName(kind, t),
-  };
+  static _First _first(String name, AccountKind kind) =>
+      (name: name, kind: kind, balance: TextEditingController());
 
-  bool _empty(AccountKind kind) => _fields[kind]!.text.trim().isEmpty;
-  int? _balance(AccountKind kind) => parseBalance(_fields[kind]!.text);
-  bool _wrong(AccountKind kind) => !_empty(kind) && _balance(kind) == null;
+  /// Nothing typed is 0: an account left in the list is never dropped silently.
+  static int? _balance(_First a) =>
+      a.balance.text.trim().isEmpty ? 0 : parseBalance(a.balance.text);
+
+  Future<void> _add() async {
+    final added = await showSheet<({String name, AccountKind kind})>(
+      context,
+      (_) => const _AddAccountSheet(),
+    );
+    if (added == null || !mounted) return;
+    setState(() {
+      _problem = null;
+      _accounts.add(_first(added.name, added.kind));
+    });
+  }
+
+  void _remove(_First account) {
+    setState(() {
+      _problem = null;
+      _accounts.remove(account);
+    });
+    // Its field still uses it until the next frame.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => account.balance.dispose(),
+    );
+  }
 
   Future<void> _save() async {
     final t = AppLocalizations.of(context);
-    final filled = AccountKind.values.where((k) => !_empty(k)).toList();
     setState(() {
       _checked = true;
-      _problem = filled.isEmpty ? t.firstAccountsEmpty : null;
+      _problem = _accounts.isEmpty ? t.firstAccountsEmpty : null;
     });
-    if (filled.isEmpty || filled.any(_wrong)) return;
+    if (_accounts.isEmpty || _accounts.any((a) => _balance(a) == null)) return;
     setState(() => _saving = true);
     try {
       await ref.read(accountRepositoryProvider).createFirst([
-        for (final kind in filled)
-          (name: _name(kind, t), kind: kind, openingBalance: _balance(kind)!),
+        for (final a in _accounts)
+          (name: a.name, kind: a.kind, openingBalance: _balance(a)!),
       ]);
     } catch (_) {
       if (!mounted) return;
@@ -83,7 +121,7 @@ class _FirstAccountsPageState extends ConsumerState<FirstAccountsPage> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
-    final total = AccountKind.values.fold(0, (s, k) => s + (_balance(k) ?? 0));
+    final total = _accounts.fold(0, (s, a) => s + (_balance(a) ?? 0));
     return Scaffold(
       body: SafeArea(
         child: PageFrame(
@@ -119,16 +157,49 @@ class _FirstAccountsPageState extends ConsumerState<FirstAccountsPage> {
                 ),
               ),
               const SizedBox(height: 8),
-              for (final kind in AccountKind.values)
-                Labeled(
-                  _name(kind, t),
-                  child: AmountField(
-                    _fields[kind]!,
-                    signed: kind == AccountKind.bank,
-                    error: _checked && _wrong(kind) ? t.invalidBalance : null,
-                    onChanged: () => setState(() => _problem = null),
+              for (final a in _accounts)
+                Padding(
+                  key: ObjectKey(a.balance),
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ExcludeSemantics(
+                              child: Text(a.name, style: text.labelLarge),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: t.removeAccount(a.name),
+                            onPressed: _saving ? null : () => _remove(a),
+                            icon: const Icon(Icons.close_rounded),
+                          ),
+                        ],
+                      ),
+                      AmountField(
+                        a.balance,
+                        semanticLabel: a.name,
+                        signed: a.kind == AccountKind.bank,
+                        error: _checked && _balance(a) == null
+                            ? t.invalidBalance
+                            : null,
+                        onChanged: () => setState(() => _problem = null),
+                      ),
+                    ],
                   ),
                 ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: _saving ? null : _add,
+                  style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                  icon: const Icon(Icons.add_rounded),
+                  label: Text(t.addAccount),
+                ),
+              ),
+              const SizedBox(height: 8),
               const Divider(color: AppColors.ink, thickness: 1.5),
               const SizedBox(height: 6),
               MergeSemantics(
@@ -152,6 +223,70 @@ class _FirstAccountsPageState extends ConsumerState<FirstAccountsPage> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Gives back the name and the kind. The balance is typed in the list.
+class _AddAccountSheet extends StatefulWidget {
+  const _AddAccountSheet();
+
+  @override
+  State<_AddAccountSheet> createState() => _AddAccountSheetState();
+}
+
+class _AddAccountSheetState extends State<_AddAccountSheet> {
+  final _name = TextEditingController();
+  AccountKind _kind = AccountKind.mobileMoney;
+  bool _wrong = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  void _add() {
+    final name = _name.text.trim();
+    if (name.isEmpty || name.length > 60) return setState(() => _wrong = true);
+    Navigator.pop(context, (name: name, kind: _kind));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    return SheetBody(
+      title: t.newAccount,
+      actions: [
+        FilledButton(onPressed: _add, child: Text(t.addTitle)),
+        OutlinedButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(t.cancel),
+        ),
+      ],
+      children: [
+        Labeled(
+          t.name,
+          child: TextField(
+            controller: _name,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(
+              errorText: _wrong ? t.invalidName : null,
+            ),
+          ),
+        ),
+        Labeled(
+          t.accountKind,
+          child: Picker(
+            items: [
+              for (final k in AccountKind.values)
+                (id: k.name, name: accountKindName(k, t)),
+            ],
+            selected: _kind.name,
+            onPick: (k) => setState(() => _kind = AccountKind.values.byName(k)),
+          ),
+        ),
+      ],
     );
   }
 }

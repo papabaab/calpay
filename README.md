@@ -39,7 +39,8 @@ The app is in French and English. Amounts are in CFA francs (FCFA).
 - **There is no Calpay server.** Entries and receipt photos are kept in an encrypted database on the phone. The app has no ads and no analytics.
 - **Locked with your fingerprint, face or phone PIN.** You choose how soon it locks. Amounts on Cashflow and Accounts stay hidden until you touch the eye.
 - **Backups are encrypted with your own password.** Save them to a file, or automatically to your own Google Drive every day, week or month.
-- **No account is needed.** Google is asked only if you turn on automatic backups to your Drive. Only those and AI need the internet.
+- **No account is needed.** Google is asked only if you turn on automatic backups to your Drive. Only those, AI and the look for a new version need the internet.
+- **Updates.** On Android, Settings asks GitHub for the number of the last version. Nothing about you is sent.
 - **AI is off until you agree.** It then sends Google the receipt photo or the text you typed, the names of your categories, accounts and goals, and the totals your question needs. It never sends your full history. **On the free Gemini plan, Google can use this content and people may read it.**
 
 ## Built with
@@ -68,11 +69,13 @@ The iPhone version has neither AI nor automatic backups yet. To run it, put your
 
 A release build also needs a signing key. `tool/create_signing_key.sh` creates one outside the repository.
 
+Each push to `main` is tested by GitHub, which then publishes the signed APK when the version in `pubspec.yaml` is new. For your own copy, change the address in `lib/features/settings/update.dart`, the repository in `tool/send_key_to_github.sh` and the certificate in `.github/workflows/release.yml`, then run that script once.
+
 To draw the screenshots again after a change: `flutter test tool/screenshots_test.dart`.
 
 ## Status
 
-Version 0.1.0, made for its owner's daily use. It runs on Android, and on iPhone without AI nor automatic backups. It is not on any store.
+Version 0.1.0, made for its owner's daily use. It runs on Android, and on iPhone without AI nor automatic backups. It is not on any store: the Android versions are in the [releases](https://github.com/papabaab/calpay/releases).
 
 - [Architecture](docs/architecture.md): how it is built, and why
 - [Task list](docs/tasks.md): what was done, and how it was checked

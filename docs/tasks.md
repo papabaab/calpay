@@ -902,7 +902,14 @@ Most scenarios were run on the emulator or by tests, with invented data. On the 
 - Version 0.1.0 (18): touching beside a text field closes the keyboard, on every page and panel, asked by the owner after the first trial (`header_test.dart`, and tried on the simulator). Buttons, menus and other fields still answer at the first touch.
 - Version 18 installed over 17 on the same iPhone on 28 December 2026.
 - Version 18 tried by hand on that iPhone: the owner reports that all is well.
-- Not done yet: any version after 16 on the owner's Android phone.
+
+## Updates from GitHub, day view and free first accounts, asked by the owner on 28 December 2026
+
+- GitHub tests every push to `main`, and publishes the signed APK of each new version without another approval ([section 7.2](architecture.md#updates-of-the-installed-app), ADR-11). Settings then offers it (`settings_test.dart`).
+- Cashflow opens on the day, no longer on the month.
+- First launch: cash, Orange Money, Wave and a bank account are proposed. Each can be removed, and others added with a name and a type (`setup_test.dart`). An amount left empty now counts as 0, where it used to leave the account out.
+- Version 0.1.0 (19). All 304 tests pass. The new first launch was tried on an iPhone simulator.
+- Not done yet: the first release by GitHub, a real update from Settings, and version 19 on both phones.
 
 ---
 

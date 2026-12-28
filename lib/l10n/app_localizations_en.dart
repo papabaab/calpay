@@ -490,20 +490,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get firstAccountsHelp =>
-      'Enter what you have now. Leave empty what you do not use.';
+      'Keep the accounts you use and enter what is in them now. An empty amount counts as 0.';
 
   @override
-  String get firstAccountsEmpty =>
-      'Fill in at least one account. Write 0 if it is empty.';
+  String get firstAccountsEmpty => 'Add at least one account.';
 
   @override
   String get total => 'Total';
 
   @override
   String get cashAccount => 'Cash';
-
-  @override
-  String get cryptoAccount => 'Crypto';
 
   @override
   String get next => 'Continue';
@@ -1410,4 +1406,36 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get unlinkGoogleBody =>
       'Automatic backups stop, and Calpay forgets this account. Your data stays on this phone, and the backups already sent stay in your Google Drive.';
+
+  @override
+  String updateAvailable(String version) {
+    return 'Version $version available';
+  }
+
+  @override
+  String get updateBody =>
+      'Your browser downloads the file. Then open it to install: Android may ask you to let your browser install apps. Your data stays on this phone.';
+
+  @override
+  String get updateBackup => 'To be safe, create one before installing.';
+
+  @override
+  String get updateDownload => 'Download';
+
+  @override
+  String get updateLater => 'Later';
+
+  @override
+  String get updateNoBrowser => 'No browser opened on this phone.';
+
+  @override
+  String get bankAccount => 'Bank account';
+
+  @override
+  String get addAccount => 'Add an account';
+
+  @override
+  String removeAccount(String name) {
+    return 'Remove $name';
+  }
 }

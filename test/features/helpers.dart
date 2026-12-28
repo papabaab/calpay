@@ -14,6 +14,7 @@ import 'package:calpay/features/backup/auto.dart';
 import 'package:calpay/features/backup/drive.dart';
 import 'package:calpay/features/backup/backup_section.dart';
 import 'package:calpay/features/plan/reminders.dart';
+import 'package:calpay/features/settings/update.dart';
 import 'package:calpay/features/receipts/photo.dart';
 import 'package:calpay/features/settings/language.dart';
 import 'package:calpay/l10n/app_localizations.dart';
@@ -72,6 +73,9 @@ class TestApp {
   int leftGoogle = 0;
   bool online = true;
   void Function() onOnline = () {};
+
+  /// What GitHub says of the last release. Null: the phone cannot update so.
+  Updates? updates;
 
   /// Neither AI nor Drive there for now.
   bool iphone = false;
@@ -198,6 +202,7 @@ class TestApp {
             },
           )),
           driveProvider.overrideWith((_) => drive),
+          updatesProvider.overrideWith((_) => updates),
           remindersProvider.overrideWithValue((
             replace: (all, _) async => reminders = all,
             ask: () async {

@@ -977,13 +977,13 @@ abstract class AppLocalizations {
   /// No description provided for @firstAccountsHelp.
   ///
   /// In fr, this message translates to:
-  /// **'Indiquez ce que vous avez maintenant. Laissez vide ce que vous n’utilisez pas.'**
+  /// **'Gardez les comptes que vous utilisez et indiquez ce qu’ils contiennent maintenant. Un montant vide compte pour 0.'**
   String get firstAccountsHelp;
 
   /// No description provided for @firstAccountsEmpty.
   ///
   /// In fr, this message translates to:
-  /// **'Remplissez au moins un compte. Écrivez 0 s’il est vide.'**
+  /// **'Ajoutez au moins un compte.'**
   String get firstAccountsEmpty;
 
   /// No description provided for @total.
@@ -997,12 +997,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Espèces'**
   String get cashAccount;
-
-  /// No description provided for @cryptoAccount.
-  ///
-  /// In fr, this message translates to:
-  /// **'Crypto'**
-  String get cryptoAccount;
 
   /// No description provided for @next.
   ///
@@ -2461,6 +2455,60 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'La sauvegarde automatique s’arrête, et Calpay oublie ce compte. Vos données restent sur ce téléphone, et les sauvegardes déjà envoyées restent dans votre Google Drive.'**
   String get unlinkGoogleBody;
+
+  /// No description provided for @updateAvailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Version {version} disponible'**
+  String updateAvailable(String version);
+
+  /// No description provided for @updateBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre navigateur télécharge le fichier. Ouvrez-le ensuite pour l’installer : Android peut vous demander d’autoriser votre navigateur à installer des apps. Vos données restent sur ce téléphone.'**
+  String get updateBody;
+
+  /// No description provided for @updateBackup.
+  ///
+  /// In fr, this message translates to:
+  /// **'Par prudence, créez-en une avant d’installer.'**
+  String get updateBackup;
+
+  /// No description provided for @updateDownload.
+  ///
+  /// In fr, this message translates to:
+  /// **'Télécharger'**
+  String get updateDownload;
+
+  /// No description provided for @updateLater.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus tard'**
+  String get updateLater;
+
+  /// No description provided for @updateNoBrowser.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun navigateur ne s’est ouvert sur ce téléphone.'**
+  String get updateNoBrowser;
+
+  /// No description provided for @bankAccount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte bancaire'**
+  String get bankAccount;
+
+  /// No description provided for @addAccount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter un compte'**
+  String get addAccount;
+
+  /// No description provided for @removeAccount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer {name}'**
+  String removeAccount(String name);
 }
 
 class _AppLocalizationsDelegate

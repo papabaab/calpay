@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:calpay/core/money/format.dart';
 import 'package:calpay/core/money/period.dart';
-import 'package:calpay/features/settings/settings_page.dart' show appVersion;
+import 'package:calpay/features/settings/update.dart' show appVersion;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
@@ -63,7 +63,8 @@ void main() {
   // Together with the content of these files, this is what guarantees that no
   // amount, account or note leaves the phone unseen. The Drive only gets a file
   // already locked with the owner's password.
-  test('only the sign-in, the AI gateway and the Drive talk to Google', () {
+  // The look for an update only reads the number of the last release.
+  test('only these files reach the internet', () {
     List<String> users(String pattern) => [
       for (final f in _dart('lib'))
         if (RegExp(pattern).hasMatch(f.readAsStringSync())) f.path,
@@ -73,6 +74,7 @@ void main() {
       'lib/core/firebase.dart',
       'lib/features/access/google.dart',
       'lib/features/backup/drive.dart',
+      'lib/features/settings/update.dart',
     ]);
     expect(users('package:firebase_(ai|app_check)'), [
       'lib/core/ai/gateway.dart',

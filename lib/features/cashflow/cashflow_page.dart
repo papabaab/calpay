@@ -30,7 +30,7 @@ class CashflowPage extends ConsumerStatefulWidget {
 }
 
 class _CashflowPageState extends ConsumerState<CashflowPage> {
-  PeriodKind _kind = PeriodKind.month;
+  PeriodKind _kind = PeriodKind.day;
   Day? _day; // a day of the period shown. null: today
 
   @override

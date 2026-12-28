@@ -149,6 +149,7 @@ void main() {
     await shoot('quick-add');
 
     await tap(find.byIcon(Icons.lock_outline));
+    await tap(find.text('Month'));
     await shoot('cashflow');
     await tap(find.text('Accounts').last);
     await shoot('accounts');

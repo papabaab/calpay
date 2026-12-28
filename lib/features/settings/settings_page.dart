@@ -11,10 +11,7 @@ import '../backup/auto.dart';
 import '../backup/backup_section.dart';
 import '../backup/erase.dart';
 import 'language.dart';
-
-/// Shown at the bottom, to know which build is on the phone. A test compares it
-/// with pubspec.yaml, so that it always follows.
-const appVersion = '0.1.0 (18)';
+import 'update.dart';
 
 final _googleAccountProvider = StreamProvider.autoDispose(
   (ref) => ref.watch(ownerRepositoryProvider).watchGoogle(),
@@ -31,6 +28,7 @@ class SettingsPage extends ConsumerWidget {
       title: t.settings,
       settings: false,
       children: [
+        const UpdateLink(),
         const BackupSection(),
         const SizedBox(height: 24),
         RowLink(t.categories, onTap: () => context.push('/categories')),
