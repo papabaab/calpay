@@ -413,7 +413,7 @@ The first end-to-end use of Riverpod and Drift.
 - A first launch in airplane mode explains what to do.
 - No financial data is sent to Firebase.
 
-**Refs:** FR-18, ADR-10, [6.7](architecture.md#67-first-launch-and-sign-out)
+**Refs:** FR-18, ADR-10, [6.7](architecture.md#67-first-launch-and-google-account)
 
 ## task019: Backup and restore
 
@@ -445,7 +445,7 @@ The first end-to-end use of Riverpod and Drift.
 - Each case is checked on the emulator, including sign-out in airplane mode.
 - After an erase, the app starts as on first launch.
 
-**Refs:** FR-18, FR-21, [6.7](architecture.md#67-first-launch-and-sign-out)
+**Refs:** FR-18, FR-21, [6.7](architecture.md#67-first-launch-and-google-account)
 
 ## task021: Release app on the owner's phone
 
@@ -889,9 +889,24 @@ Most scenarios were run on the emulator or by tests, with invented data. On the 
 - `README.md` shows six screens of the app and says what it does, what leaves the phone and how to build it.
 - `flutter test tool/screenshots_test.dart` draws the images again, from the real pages and invented data. It is not part of the test suite: it checks nothing.
 
+## Google account optional and iPhone, asked by the owner on 28 December 2026
+
+- No account and no internet at first launch. Google is asked only when automatic backup is turned on, and can be unlinked in Settings ([section 6.7](architecture.md#67-first-launch-and-google-account), ADR-10). Firebase Authentication is removed.
+- The first iPhone version, installed directly from the Mac with an Apple developer team, without the App Store ([section 7.3](architecture.md#73-iphone)). It has neither AI nor automatic backup to Drive yet, and shows nothing about them.
+- Tested in `setup_test.dart` (no Google, no internet, and without AI nor Drive as on iPhone), `settings_test.dart` (unlinking, someone signed out before the update, a first account), `auto_backup_test.dart` and `backup_test.dart`.
+- Version 0.1.0 (17). Tried on an iPhone simulator with invented data: first launch, an expense, a receipt photo, backup to a file, erasing then restoring it, Face ID refused then accepted, immediate lock, amounts hidden among the open apps, both keyboards.
+- Found there and corrected: an iPhone drops the reminders prepared before the owner allows notifications. They are now prepared again right after the answer (`recurring_test.dart`).
+- On the Android emulator, the signed version 17 installed over version 16 keeps its data. Same signing certificate and same permissions. All 300 tests pass.
+- Installed on an iPhone 13 Pro (iOS 26.5) on 28 December 2026, signed by that team. The profile expires on 28 December 2027: install again before then.
+- Tried by hand on that iPhone: the owner reports that all is well.
+- Version 0.1.0 (18): touching beside a text field closes the keyboard, on every page and panel, asked by the owner after the first trial (`header_test.dart`, and tried on the simulator). Buttons, menus and other fields still answer at the first touch.
+- Version 18 installed over 17 on the same iPhone on 28 December 2026.
+- Version 18 tried by hand on that iPhone: the owner reports that all is well.
+- Not done yet: any version after 16 on the owner's Android phone.
+
 ---
 
 # Not in version 1
 
-- **Left out on purpose:** online sync, iPhone, live crypto prices, crypto gains and losses, debts and loans, shared accounts, CSV export, spending alerts, financial coaching and investment advice.
+- **Left out on purpose:** online sync, live crypto prices, crypto gains and losses, debts and loans, shared accounts, CSV export, spending alerts, financial coaching and investment advice.
 - **Required before anyone else uses Calpay:** the conditions in [section 7.2](architecture.md#moving-to-public-release), starting with the paid Gemini tier.

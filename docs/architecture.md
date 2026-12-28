@@ -78,12 +78,12 @@ It answers three problems the owner named:
 
 | ID | Requirement |
 |---|---|
-| FR-18 | Sign in once with Google, then use the app offline. |
+| FR-18 | Use the app without an account or internet. A Google account is asked only for the automatic backup to Google Drive. |
 | FR-19 | Unlock with fingerprint, face or the phone's own screen lock. |
 | FR-20 | Export an encrypted backup file and restore it on another phone. |
 | FR-21 | Use the app in French or English. |
 
-**Out of scope for version 1:** online sync, iPhone, live crypto prices, crypto gains and losses, debts and loans, shared accounts, CSV export, spending-pattern alerts, financial coaching and any investment advice.
+**Out of scope for version 1:** online sync, iPhone (added after it, see [7.3](#73-iphone)), live crypto prices, crypto gains and losses, debts and loans, shared accounts, CSV export, spending-pattern alerts, financial coaching and any investment advice.
 
 ## 1.2 Quality Goals
 
@@ -117,12 +117,12 @@ What it does not change: the money rules in [8.1](#81-money-rules) and the all-o
 
 | Constraint | Origin | Consequence |
 |---|---|---|
-| Built with Flutter | Owner's decision | One Dart codebase, iPhone possible later. |
+| Built with Flutter | Owner's decision | One Dart codebase for Android and iPhone. |
 | Android first | Owner's decision | Only Android is tested in version 1. Avoid Android-only code where a Flutter package covers both. |
 | Data stored on the phone only | Owner's decision | No server. Backup is the only protection against losing the phone. |
 | AI through the Firebase AI Logic client SDK | Owner's decision | AI needs internet. The Gemini key stays on Google's side and is never in the app. |
 | Gemini free tier | Owner's decision | No cost, limited quotas, and Google may use what is sent (see [R-01](#111-risks)). |
-| Sign-in with OAuth | Owner's decision | First launch needs internet. |
+| Google account optional | Owner's decision, 28 December 2026 | First launch works offline. See [ADR-10](#adr-10-google-account-optional). |
 | French and English | Owner's decision | No text written directly in widgets. |
 | Calendar month | Owner's decision | Months and budgets always start on the 1st. |
 | Flutter 3.44 and Dart 3.12 or newer | Current Firebase packages | The installed toolchain (3.44.1 / 3.12.1) meets this. |
@@ -145,7 +145,7 @@ flowchart LR
 
     user -->|"expenses, income, receipts, questions"| calpay
     calpay -->|"cashflow, balances, budgets, drafts to review"| user
-    calpay -->|"sign-in request"| google
+    calpay -->|"account choice, for Drive only"| google
     google -->|"identity"| calpay
     calpay -->|"receipt photo, typed text, needed totals"| gemini
     gemini -->|"proposed entries, worded answers"| calpay
@@ -158,7 +158,7 @@ flowchart LR
 
 | Partner | Sent by Calpay | Received | Never sent |
 |---|---|---|---|
-| Google account | Sign-in request | User ID, name, email | Any financial data |
+| Google account, only if the owner turns on Drive | Request to choose an account | User ID, name, email | Any financial data |
 | Gemini AI | One receipt photo, or the typed text, plus category, account and goal names, and only the totals needed to answer a question | Structured drafts, or an answer in words | Full history, database, backup file, account numbers |
 | Backup location | One encrypted file | The same file at restore | The password or the phone's key |
 | Google Drive, only if the owner turns it on | The same encrypted file, its name with the date, and requests to put old ones in the bin | The IDs of the files Calpay has made | The password, the phone's key, anything in clear |
@@ -178,7 +178,7 @@ flowchart LR
         notif["Local notifications"]
         saf["Android file picker"]
     end
-    auth["Firebase Authentication"]
+    auth["Google sign-in"]
     check["Firebase App Check"]
     ai["Firebase AI Logic proxy"]
     gem["Gemini Developer API"]
@@ -197,10 +197,10 @@ flowchart LR
 
 | Input or output | Channel |
 |---|---|
-| Sign-in | Google sign-in, exchanged for a Firebase Authentication session |
+| Google account, for Drive only | Google sign-in on the phone. Nothing is created at Firebase |
 | Receipt reading, quick list, chat | `firebase_ai` SDK over HTTPS, through Google's proxy |
 | Proof that requests come from the real app | Firebase App Check with Play Integrity |
-| Database key | Android Keystore, through `flutter_secure_storage` |
+| Database key | Android Keystore or iPhone Keychain, through `flutter_secure_storage` |
 | Unlock | `local_auth` |
 | Reminders | Notifications scheduled on the phone with flutter_local_notifications, no push server |
 | Backup and restore | Android file picker, so the owner chooses the location |
@@ -225,10 +225,10 @@ Main technology choices:
 | Local data | Drift on SQLite, encrypted with SQLite3MultipleCiphers |
 | State and dependency injection | Riverpod |
 | Navigation | GoRouter |
-| Sign-in | Firebase Authentication with Google |
+| Google account, for Drive only | `google_sign_in` |
 | AI | Firebase AI Logic with the Gemini Developer API |
 
-The guiding rule is to build the smallest version that meets the goals. Sync, a server and iPhone support are prepared for, not built.
+The guiding rule is to build the smallest version that meets the goals. Sync and a server are prepared for, not built.
 
 ---
 
@@ -239,7 +239,7 @@ The guiding rule is to build the smallest version that meets the goals. Sync, a 
 ```mermaid
 flowchart TB
     subgraph ui["Features (screens and Riverpod notifiers)"]
-        lock["Access<br/>sign-in, lock"]
+        lock["Access<br/>first launch, lock"]
         entries["Entries<br/>quick add, edit, transfers"]
         cash["Cashflow<br/>home, categories"]
         accounts["Accounts"]
@@ -270,7 +270,6 @@ flowchart TB
     repos --> data
     ai -->|"figures for chat"| repos
     ai -->|HTTPS| firebase["Firebase AI Logic"]
-    lock -->|HTTPS| fauth["Firebase Authentication"]
 ```
 
 **Motivation.** Two layers are enough. Features hold screens and their state. Core holds everything that must be right regardless of the screen. There are no use case classes that only forward a call, and no interfaces with a single implementation.
@@ -282,8 +281,8 @@ flowchart TB
 
 ### Access
 
-- **Responsibility:** Google sign-in on first launch, lock and unlock, sign-out.
-- **Interface:** the current access state: signed out, first accounts to create, locked or unlocked. GoRouter uses it to decide which screens are reachable.
+- **Responsibility:** first launch, lock and unlock, choice of a Google account for Drive.
+- **Interface:** the current access state: welcome, first accounts to create, locked or unlocked. GoRouter uses it to decide which screens are reachable.
 - **Fulfils:** FR-02, FR-18, FR-19.
 
 ### Entries
@@ -330,7 +329,7 @@ lib/
     db/         Drift tables, migrations, key handling
     money/      amounts, currencies, periods
     ai/         AI gateway, schemas, functions offered to the model
-    firebase.dart  identifiers of the app at Firebase, shared by sign-in and AI
+    firebase.dart  identifiers of the app at Firebase, for AI
     data/       repositories
   features/
     access/  entries/  cashflow/  accounts/
@@ -446,7 +445,7 @@ Notes:
 - Deleting a receipt erases its photo and draft for good. Only the empty record stays, marked as deleted. The photo of a deleted entry is erased at the next unlock, when the deletion can no longer be undone.
 - There is one budget per category and month. Removing it adds a limit of zero from the current month, so past months keep theirs.
 - `amount` is always positive, except for a revaluation, where it is signed. The kind of entry gives the direction.
-- A small settings table keeps the last used account, the last rate per currency, the last backup date, the linked Google user ID and email, whether the owner is signed out, the chosen language, whether budget alerts are off, what each budget had reached at the last check, the order of the categories, and whether the AI notice was accepted. The Google account, the sign-out and the agreement to the AI stay on the phone: a backup does not contain them.
+- A small settings table keeps the last used account, the last rate per currency, the last backup date, the Google user ID and email used for Drive, the chosen language, whether budget alerts are off, what each budget had reached at the last check, the order of the categories, and whether the AI notice was accepted. The Google account and the agreement to the AI stay on the phone: a backup does not contain them.
 
 ### White Box: AI gateway
 
@@ -636,7 +635,7 @@ The figure beside the answer comes straight from the database. If the model misq
 4. Each occurrence waits as **pending**. It affects no balance until the owner confirms it, possibly with a different amount or date, or skips it. Both can be undone right after.
    The first due date is never in the past. Moving the next date or changing the frequency starts the count again from there. Deleting a rule stops it: what was waiting goes too, confirmed entries stay.
 5. Reminders are scheduled on the phone for the day before each due date, around 9 am. They show the label and the date, never the amount. Those of the coming year, 60 days at most, are prepared at once, so they still come if Calpay stays closed. Due dates on the same day share one reminder.
-   They are made again after each unlock and each change of a rule, and removed by an erase or a restore. Android sets them again after a restart. Android's permission is asked once, when there is something to remind of. Exact alarms are not used: they need one more permission, so Android may show a reminder up to an hour late. Opened during that hour, Calpay shows it itself instead of losing it.
+   They are made again after each unlock and each change of a rule, and removed by an erase or a restore. Android sets them again after a restart. Android's permission is asked once, when there is something to remind of. An iPhone drops what was prepared before its yes, so they are made again right after the answer. Exact alarms are not used: they need one more permission, so Android may show a reminder up to an hour late. Opened during that hour, Calpay shows it itself instead of losing it.
 
 ## 6.6 Backup and restore
 
@@ -669,27 +668,27 @@ sequenceDiagram
 A forgotten password cannot be recovered. The app says so before creating the file.
 
 - **Stopped halfway.** The phone's key never changes and the last step is a single rename, so there is always one complete database: the old one or the new one. Working files are encrypted, and removed after each use and at the next start.
-- **Where it is offered.** In Settings, on the first launch after signing in, and on the page shown when the phone's key is lost. In that last case the Google account is unknown, so the owner signs in again after the restore.
+- **Where it is offered.** In Settings, on the first launch, and on the page shown when the phone's key is lost. In that last case the Google account is unknown: automatic backup asks for it when it is turned on again.
 - **Refused files.** A wrong password and a file that is not a backup look the same, so they share one message. A damaged file and a file from a newer version each have their own.
 - **Reminder.** Shown on the Cashflow page when the last backup is over 30 days old, or when there is none 30 days after the first account was created. Also when an automatic backup is more than 7 days late.
 
 **Automatic backup to Google Drive**
 
-- **Turned on in Settings:** every day, 7 days or 30 days. The owner types the password twice, Google asks for their agreement, and a first backup is sent. Nothing is kept until that one has arrived.
+- **Turned on in Settings:** every day, 7 days or 30 days. The owner types the password twice, chooses a Google account the first time, gives Google their agreement, and a first backup is sent. Neither the schedule nor the account is kept until that one has arrived.
 - **When it is sent:** at an unlock, or when the app comes back to the front unlocked, if one is due and there is internet. There is no background work: if Calpay is not opened, nothing leaves, but then nothing has changed either.
 - **Where:** in a "Calpay" folder of the linked account, as ordinary files. They are restored like any other backup, through Android's file picker.
 - **How many:** the last 5 sent by this phone. Older ones go to the bin of the Drive, where Google keeps them for 30 days. Only files whose ID this phone has kept are touched.
 - **When it fails:** Settings says why (offline, access refused, Drive full) with a button to try again. No date changes, and it is tried again at the next unlock. Google's own screen never shows at an unlock, only when the owner touches a button.
 - **After a restore on the same phone** the schedule goes on. On a new phone it has to be turned on again.
 
-## 6.7 First launch and sign-out
+## 6.7 First launch and Google account
 
-1. **First launch, online:** creation of the database key, Google sign-in, first accounts with opening balances, then the notice on what AI features send (from task026). Signing in never unlocks data already on the phone.
-2. **First launch, offline:** the app explains that the first sign-in needs internet and offers to retry.
-3. **Every later launch:** no internet needed. The app only looks at the Google account ID kept in its own database, and starts Firebase only for a sign-in or a sign-out. An expired Google session therefore never blocks access to local data; it only matters for AI features.
-4. **Sign-out:** closes access until the next sign-in. It never deletes local data. Erasing data is a separate action with its own confirmation. Signing back in needs internet, so the app warns the owner before a sign-out, and more clearly when the phone is offline. It works without internet, and signing back in still asks for the fingerprint.
-5. **Different Google account on the same phone:** refused, with an offer to back up and erase first. That offer opens only after the phone's own unlock, or anyone with a Google account could copy or erase the data. Restoring a backup links the data to the account now signed in.
-6. **Erase:** the database closes, its file is removed, then its key, and the app starts again as on first launch. The key goes last: stopped halfway, the phone keeps a key that opens nothing, never data that nothing opens. Files saved elsewhere and the account record in Firebase are not removed.
+1. **First launch:** creation of the database key, a welcome page, first accounts with opening balances, then the notice on what AI features send. No account and no internet are needed. Stopped before the accounts are saved, it starts again.
+2. **Every later launch:** locked. Google and Firebase are never started at launch.
+3. **Google account:** asked when automatic backup is turned on, and at no other time. It only says whose Drive receives the files.
+4. **Unlinking,** in Settings: automatic backup stops, its password is erased and the account is forgotten. The app stays open and the data does not move. Files already sent stay in the Drive. To use another account, unlink, then turn the backup on again.
+5. **Someone signed out in version 16 or before** finds their data behind the phone's lock after the update. The old account is not used without being asked again.
+6. **Erase:** the database closes, its file is removed, then its key, and the app starts again as on first launch. The key goes last: stopped halfway, the phone keeps a key that opens nothing, never data that nothing opens. Files saved elsewhere are not removed. Account records that versions up to 16 created in Firebase are not either.
 
 ---
 
@@ -725,9 +724,9 @@ flowchart TB
     fai --> gemini
 ```
 
-**Motivation.** There is no server to run or pay for. Everything the owner depends on daily is on the phone. Firebase is needed only for sign-in and AI.
+**Motivation.** There is no server to run or pay for. Everything the owner depends on daily is on the phone. Firebase is needed only for AI.
 
-**Quality and performance features.** Recording, viewing and planning work with no network. If Firebase is unavailable, only AI and the first sign-in stop working.
+**Quality and performance features.** Recording, viewing and planning work with no network. If Firebase is unavailable, only AI stops working.
 
 **Mapping of building blocks**
 
@@ -735,8 +734,7 @@ flowchart TB
 |---|---|
 | All features, repositories, money rules | Phone |
 | Database and receipt photos | Phone, private app storage |
-| Database key | Phone, Android Keystore |
-| Sign-in | Firebase Authentication |
+| Database key | Phone, Android Keystore or iPhone Keychain |
 | AI gateway | Phone, calling Firebase AI Logic |
 
 ## 7.2 Infrastructure Level 2
@@ -762,6 +760,21 @@ These are conditions, not options:
 2. The model name moves to Firebase Remote Config, so a retired model can be replaced without an app update.
 3. App Check settings are tightened for Google Play.
 4. Onboarding, privacy policy and account deletion are added.
+
+## 7.3 iPhone
+
+The same code runs on iPhone, from iOS 15. What differs:
+
+| | Android | iPhone |
+|---|---|---|
+| Database key | Keystore | Keychain, on this iPhone only: never in iCloud nor on another iPhone |
+| Copies made by the phone | Turned off | The data folder is left out of iCloud and computer backups |
+| App removed | Data and key are gone | Data is gone, the Keychain keeps the key. It opens nothing. A new installation uses it again, and first erases the kept password of automatic backups |
+| Unlock | Fingerprint, face or PIN | Face ID, Touch ID or passcode |
+| AI | Firebase AI Logic | Not yet: nothing about it is shown. A receipt photo is kept with the expense, which is filled in by hand |
+| Automatic backup to Drive | Yes | Not yet: Google needs an identifier made for iPhone. Backup to a file works |
+
+**Installation.** Directly from the Mac by cable, signed by an Apple developer team, without the App Store. Such an installation stops opening when its signing profile expires, after at most a year. Installing again over it keeps the data; removing the app does not.
 
 ---
 
@@ -842,7 +855,7 @@ These are conditions, not options:
 - Income and expense are never told apart by colour alone. Text scaling and screen readers are supported.
 - Every question to the owner comes in a panel from the bottom of the screen (a warning, a confirmation, a short form, a calendar), never in a centred alert. A test checks it.
 - Default categories are created in the phone's language and can then be renamed.
-- The header of a page stays in place while its content scrolls, with the settings at the top right. Only the pages from which the settings cannot be reached go without that button: locked, sign-in and first accounts. On a phone held sideways, the header leaves its room to the field while the keyboard is open.
+- The header of a page stays in place while its content scrolls, with the settings at the top right. Only the pages from which the settings cannot be reached go without that button: locked, welcome and first accounts. On a phone held sideways, the header leaves its room to the field while the keyboard is open.
 
 ## 8.7 Testing
 
@@ -962,15 +975,15 @@ All decisions date from 25 December 2026. "Accepted" means the owner chose it in
 
 **Consequences.** Very little cost today. Later sync replaces or extends the repositories, not the screens. Queries must always leave out deleted records, so this is handled once, in the repositories. Receipts are the exception to keeping content: deleting one erases the photo and draft at once, so they do not linger in the database or in later backups. Backups made earlier still contain them.
 
-## ADR-10: Google sign-in only, once
+## ADR-10: Google account optional
 
-**Status:** Accepted
+**Status:** Accepted on 28 December 2026. Replaces "Google sign-in only, once".
 
-**Context.** Version 1 is for Android. Sign-in brings little while data is local, but the owner wants the account in place for later.
+**Context.** A Google sign-in was required at first launch, to have an account in place for a later sync. It protected nothing: the data is on the phone, behind the phone's own lock. Before Calpay is given to other people, an account they do not need is one more thing to explain, and Apple asks that an app without account features works without a sign-in.
 
-**Decision.** Firebase Authentication with Google. Needed on first launch, then the app works offline. Sign in with Apple comes with the iPhone version.
+**Decision.** No account to use the app. Google is asked only to send backups to the owner's Drive. Firebase Authentication is removed: nothing used its session.
 
-**Consequences.** The first launch needs internet. The data is linked to an account from the start, which makes sync easier.
+**Consequences.** The first launch works offline, and Calpay creates no account on its side. Data is no longer tied to one Google account, so a future sync will have to ask for one.
 
 ---
 
@@ -1092,7 +1105,7 @@ Reviewed by the owner on 25 December 2026. The first one was changed, the others
 | Crypto value updated by hand | FR-12 |
 | FCFA main, some foreign entries | FR-03, ADR-03 |
 | Budgets, recurring entries, savings goals | FR-13 to FR-15, ADR-08 |
-| Sign in once, then offline | FR-18, ADR-10 |
+| Works without an account | FR-18, ADR-10 |
 | Quick add without unlocking | FR-02, ADR-04, QS-10 |
 | Receipt photo, one entry that can be split | FR-05, FR-06 |
 | Offline receipts queued | ADR-06, QS-15 |

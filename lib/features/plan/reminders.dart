@@ -49,6 +49,23 @@ AndroidFlutterLocalNotificationsPlugin? get _android => _plugin
       AndroidFlutterLocalNotificationsPlugin
     >();
 
+IOSFlutterLocalNotificationsPlugin? get _iphone => _plugin
+    .resolvePlatformSpecificImplementation<
+      IOSFlutterLocalNotificationsPlugin
+    >();
+
+Future<void> _start() => _plugin.initialize(
+  settings: const InitializationSettings(
+    android: AndroidInitializationSettings('ic_reminder'),
+    // Asked by [_ask], once there is something to remind of.
+    iOS: DarwinInitializationSettings(
+      requestAlertPermission: false,
+      requestBadgePermission: false,
+      requestSoundPermission: false,
+    ),
+  ),
+);
+
 /// One at a time: two at once would mix their reminders.
 Future<void> _last = Future.value();
 
@@ -59,11 +76,7 @@ Future<void> _replace(List<Reminder> reminders, String channel) {
 }
 
 Future<void> _replaceNow(List<Reminder> reminders, String channel) async {
-  await _plugin.initialize(
-    settings: const InitializationSettings(
-      android: AndroidInitializationSettings('ic_reminder'),
-    ),
-  );
+  await _start();
   final waiting = {
     for (final p in await _plugin.pendingNotificationRequests()) p.id,
   };
@@ -74,6 +87,7 @@ Future<void> _replaceNow(List<Reminder> reminders, String channel) async {
       channel,
       color: AppColors.ink,
     ),
+    iOS: const DarwinNotificationDetails(),
   );
   for (final r in reminders) {
     if (r.at.isAfter(DateTime.now())) {
@@ -98,7 +112,15 @@ Future<void> _replaceNow(List<Reminder> reminders, String channel) async {
   }
 }
 
-Future<void> _ask() async => _android?.requestNotificationsPermission();
+Future<void> _ask() async {
+  await _android?.requestNotificationsPermission();
+  await _iphone?.requestPermissions(alert: true, sound: true);
+}
 
-Future<bool> _allowed() async =>
-    await _android?.areNotificationsEnabled() ?? false;
+Future<bool> _allowed() async {
+  if (_iphone case final iphone?) {
+    await _start(); // may be asked before any reminder was set
+    return (await iphone.checkPermissions())?.isEnabled ?? false;
+  }
+  return await _android?.areNotificationsEnabled() ?? false;
+}

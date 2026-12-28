@@ -1,1 +1,6 @@
 include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    # Xcode puts the sources of the packages there, with their own tests.
+    - build/**

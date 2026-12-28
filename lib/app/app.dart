@@ -37,7 +37,7 @@ Future<AppDatabase> openPhoneDatabase() async {
   // Left behind if the app was stopped during a backup or a restore.
   await cleanBackupFiles(file.parent);
   await cleanAutoBackup(file);
-  await cleanPickedFiles(await getTemporaryDirectory());
+  await cleanPickedFiles(await pickedFilesFolder());
   final locale = basicLocaleListResolution(
     PlatformDispatcher.instance.locales,
     AppLocalizations.supportedLocales,
@@ -213,7 +213,7 @@ class CalpayApp extends ConsumerStatefulWidget {
 }
 
 class _CalpayAppState extends ConsumerState<CalpayApp> {
-  /// Android shows the live screen in recent apps, so figures are covered as
+  /// The phone shows the live screen in recent apps, so figures are covered as
   /// soon as the app is not in front.
   bool _covered = false;
   final _messenger = GlobalKey<ScaffoldMessengerState>();
@@ -240,7 +240,7 @@ class _CalpayAppState extends ConsumerState<CalpayApp> {
   );
 
   Gate _readGate() => switch (ref.read(setupProvider)) {
-    SetupStep.signIn || SetupStep.signedOut => Gate.signIn,
+    SetupStep.welcome => Gate.welcome,
     SetupStep.firstAccounts => Gate.firstAccounts,
     SetupStep.done => ref.read(lockProvider) ? Gate.locked : Gate.open,
   };
@@ -265,10 +265,7 @@ class _CalpayAppState extends ConsumerState<CalpayApp> {
         unawaited(_createDue());
         unawaited(_tellBudgets());
         unawaited(_handleReceipts());
-        // Also unlocked while signed out, to change the account: nothing leaves.
-        if (_gate.value == Gate.open) {
-          unawaited(ref.read(autoBackupProvider.notifier).run());
-        }
+        unawaited(ref.read(autoBackupProvider.notifier).run());
       }
     });
     ref.listenManual(setupProvider, (_, _) => _gate.value = _readGate());
@@ -290,7 +287,7 @@ class _CalpayAppState extends ConsumerState<CalpayApp> {
   }
 
   /// Asks for the permission once there is something to remind of. Refused,
-  /// the reminders wait in case the owner allows them later in Android. What
+  /// the reminders wait in case the owner allows them later on the phone. What
   /// fails is tried again at the next unlock.
   Future<void> _remind(List<DueDay> days) async {
     final t = AppLocalizations.of(_messenger.currentContext!);
@@ -300,6 +297,8 @@ class _CalpayAppState extends ConsumerState<CalpayApp> {
       await reminders.replace(remindersFor(days, t), t.reminders);
       if (days.isNotEmpty && await owner.mayAskForReminders()) {
         await reminders.ask();
+        // An iPhone drops without a word what was prepared before its yes.
+        if (mounted) _followDueDays();
       }
     } catch (_) {}
   }
@@ -354,7 +353,13 @@ class _CalpayAppState extends ConsumerState<CalpayApp> {
     scaffoldMessengerKey: _messenger,
     builder: (_, child) => Stack(
       children: [
-        child!,
+        // Touching beside a text field closes the keyboard, which an iPhone has
+        // no key for. Buttons, menus and other fields keep their own touch.
+        GestureDetector(
+          excludeFromSemantics: true,
+          onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+          child: child,
+        ),
         if (_covered &&
             (_gate.value == Gate.open || _gate.value == Gate.firstAccounts))
           const Positioned.fill(child: ColoredBox(color: Colors.white)),

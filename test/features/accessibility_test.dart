@@ -182,20 +182,29 @@ void main() {
   }
 
   for (final language in ['fr', 'en']) {
-    for (final signedIn in [false, true]) {
-      testWidgets('first launch: $language, signed in: $signedIn', (
-        tester,
-      ) async {
+    for (final begun in [false, true]) {
+      testWidgets('first launch: $language, begun: $begun', (tester) async {
         final handle = tester.ensureSemantics();
         await TestApp.start(
           tester,
           unlocked: false,
-          signedIn: signedIn,
+          signedIn: false,
           accounts: false,
           language: language,
           textScale: 2,
           size: const Size(320, 640),
         );
+        if (begun) {
+          await tester.tap(find.byType(FilledButton));
+        } else {
+          // The contrast is measured on whole texts, also where they are hidden
+          // below the button.
+          await tester.drag(
+            find.byType(SingleChildScrollView),
+            const Offset(0, -900),
+          );
+        }
+        await settle(tester);
         expect(find.byIcon(Icons.lock_outline), findsNothing);
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
         await expectLater(tester, meetsGuideline(androidTapTargetGuideline));

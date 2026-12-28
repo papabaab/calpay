@@ -485,23 +485,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get welcomePrivacy =>
-      'Vos données restent sur ce téléphone. Internet est nécessaire pour vous connecter, plus ensuite.';
-
-  @override
-  String get continueWithGoogle => 'Continuer avec Google';
-
-  @override
-  String get signingIn => 'Connexion en cours…';
-
-  @override
-  String get signInOffline =>
-      'Pas d’accès à Internet. La connexion en a besoin : activez le Wi-Fi ou les données mobiles, puis réessayez.';
-
-  @override
-  String get signInStopped => 'La connexion n’est pas terminée. Réessayez.';
-
-  @override
-  String get signInFailed => 'La connexion a échoué. Réessayez dans un moment.';
+      'Vos données restent sur ce téléphone. Aucun compte ni Internet n’est nécessaire.';
 
   @override
   String get firstAccountsTitle => 'Vos comptes aujourd’hui';
@@ -702,10 +686,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'La restauration a échoué. Rien n’a changé sur ce téléphone.';
 
   @override
-  String get restoreSignIn =>
-      'Calpay se rouvrira ensuite et demandera votre compte Google.';
-
-  @override
   String get lockSetting => 'Verrouillage';
 
   @override
@@ -724,58 +704,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get googleConnected => 'Connecté';
-
-  @override
-  String get signOutKeepData => 'Se déconnecter, sans effacer les données';
-
-  @override
-  String get signOutTitle => 'Se déconnecter ?';
-
-  @override
-  String get signOutBody =>
-      'Vos données restent sur ce téléphone, mais Calpay reste fermé jusqu’à votre prochaine connexion, même pour noter une dépense. Cette connexion demandera Internet.';
-
-  @override
-  String signOutSameAccount(String email) {
-    return 'Vous devrez revenir avec le même compte : $email';
-  }
-
-  @override
-  String get signOutOffline =>
-      'Vous êtes hors ligne. Si vous vous déconnectez maintenant, vous ne pourrez pas rouvrir Calpay avant d’avoir retrouvé Internet.';
-
-  @override
-  String get signOut => 'Se déconnecter';
-
-  @override
-  String get signingOut => 'Déconnexion…';
-
-  @override
-  String get staySignedIn => 'Rester connecté';
-
-  @override
-  String get signOutFailed => 'La déconnexion a échoué. Réessayez.';
-
-  @override
-  String get signedOutBody =>
-      'Vous êtes déconnecté. Connectez-vous avec le même compte Google pour retrouver vos données.';
-
-  @override
-  String get otherAccount =>
-      'Les données de ce téléphone appartiennent à un autre compte Google. Pour utiliser celui-ci, il faut d’abord les sauvegarder, puis les effacer.';
-
-  @override
-  String get pickOtherAccount => 'Choisir un autre compte';
-
-  @override
-  String get backUpThenErase => 'Sauvegarder puis effacer';
-
-  @override
-  String get changeAccount => 'Changer de compte';
-
-  @override
-  String get changeAccountBody =>
-      'Sauvegardez d’abord vos données, puis effacez-les de ce téléphone. Vous pourrez restaurer le fichier après vous être connecté avec le nouveau compte.';
 
   @override
   String get eraseAll => 'Effacer toutes les données';
@@ -798,11 +726,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get eraseFailed => 'L’effacement n’a pas pu se terminer. Réessayez.';
-
-  @override
-  String budgetsOf(String month) {
-    return 'Budgets : $month';
-  }
 
   @override
   String get noBudgets =>
@@ -967,7 +890,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get remindersOff =>
-      'Pas de rappel : les notifications de Calpay sont bloquées dans les réglages d’Android.';
+      'Pas de rappel : les notifications de Calpay sont bloquées dans les réglages du téléphone.';
 
   @override
   String get goals => 'Objectifs d’épargne';
@@ -1313,6 +1236,12 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les reçus en attente sont lus quand Calpay est ouvert et en ligne. Touchez un reçu pour le vérifier ou le remplir.';
 
   @override
+  String get openReceiptsFill => 'Touchez un reçu pour noter la dépense.';
+
+  @override
+  String get receiptToFill => 'À remplir';
+
+  @override
   String get noOpenReceipts => 'Aucun reçu à traiter.';
 
   @override
@@ -1474,4 +1403,22 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get chatSaved => 'C’est enregistré.';
+
+  @override
+  String budgetsOf(String month) {
+    return 'Budgets : $month';
+  }
+
+  @override
+  String get begin => 'Commencer';
+
+  @override
+  String get unlinkGoogle => 'Dissocier Google';
+
+  @override
+  String get unlinkGoogleTitle => 'Dissocier votre compte Google ?';
+
+  @override
+  String get unlinkGoogleBody =>
+      'La sauvegarde automatique s’arrête, et Calpay oublie ce compte. Vos données restent sur ce téléphone, et les sauvegardes déjà envoyées restent dans votre Google Drive.';
 }

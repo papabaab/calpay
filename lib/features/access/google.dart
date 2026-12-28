@@ -1,20 +1,12 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
 
 import '../../core/data/owner_repository.dart' show GoogleAccount;
-import '../../core/firebase.dart';
 
-enum SignInProblem implements Exception {
-  offline,
-  stopped,
-  failed,
-  otherAccount,
-}
+enum SignInProblem implements Exception { stopped, failed }
 
 /// Everything the app asks of Google. Replaced in tests, which have no account.
 typedef Google = ({
@@ -27,12 +19,9 @@ const Google phoneGoogle = (ask: _ask, leave: _leave, online: _online);
 const _webClientId =
     '952348877452-2artf28ompnjvhphtm824j43ddn3qjaj.apps.googleusercontent.com';
 
-/// Started by a sign-in or a sign-out and never at launch, which stays fast and
+/// Started when Google is needed and never at launch, which stays fast and
 /// offline. Must run only once.
-final _ready = Future.wait([
-  Firebase.initializeApp(options: firebaseOptions),
-  GoogleSignIn.instance.initialize(serverClientId: _webClientId),
-]);
+final _ready = GoogleSignIn.instance.initialize(serverClientId: _webClientId);
 
 Future<bool> _online() async {
   try {
@@ -48,39 +37,20 @@ Future<bool> _online() async {
 /// Forgets the account on this phone. Needs no internet.
 Future<void> _leave() async {
   await _ready;
-  await Future.wait([
-    GoogleSignIn.instance.signOut(),
-    FirebaseAuth.instance.signOut(),
-  ]);
+  await GoogleSignIn.instance.signOut();
 }
 
-/// Asks for a Google account, has Firebase confirm it, and returns it.
-/// Throws a [SignInProblem].
+/// Lets the owner choose a Google account. Throws a [SignInProblem].
 Future<GoogleAccount> _ask() async {
-  // Without this, Google closes its own window with no explanation.
-  if (!await _online()) throw SignInProblem.offline;
   try {
     await _ready;
     final account = await GoogleSignIn.instance.authenticate();
-    await FirebaseAuth.instance
-        .signInWithCredential(
-          GoogleAuthProvider.credential(
-            idToken: account.authentication.idToken,
-          ),
-        )
-        .timeout(const Duration(seconds: 30));
     return (id: account.id, email: account.email);
   } on GoogleSignInException catch (e) {
     // "canceled" can also hide a wrong setup, so the text never says who stopped.
     throw e.code == GoogleSignInExceptionCode.canceled
         ? SignInProblem.stopped
         : SignInProblem.failed;
-  } on FirebaseAuthException catch (e) {
-    throw e.code == 'network-request-failed'
-        ? SignInProblem.offline
-        : SignInProblem.failed;
-  } on TimeoutException {
-    throw SignInProblem.offline;
   } catch (_) {
     throw SignInProblem.failed;
   }

@@ -71,7 +71,9 @@ class _FirstAccountsPageState extends ConsumerState<FirstAccountsPage> {
     }
     if (!mounted) return;
     final router = GoRouter.of(context);
+    final ai = ref.read(aiAvailableProvider);
     ref.read(setupProvider.notifier).accountsCreated();
+    if (!ai) return;
     // Once the app has opened. Left without an answer, the notice comes back
     // before the first request.
     WidgetsBinding.instance.addPostFrameCallback((_) => router.push('/ai'));

@@ -4,7 +4,7 @@ import '../db/database.dart';
 import '../money/period.dart';
 
 /// What is left to do before the app can be used.
-enum SetupStep { signIn, signedOut, firstAccounts, done }
+enum SetupStep { welcome, firstAccounts, done }
 
 /// [email] is missing for a phone linked before it was kept.
 typedef GoogleAccount = ({String id, String? email});
@@ -31,23 +31,18 @@ class OwnerRepository {
     _aiKey,
   ];
 
-  /// Decided from this phone's data only. An expired Google session therefore
-  /// never blocks the app (architecture 6.7).
+  /// Decided from this phone's data only: no account and no internet needed.
   Future<SetupStep> nextStep() async {
-    final row = await _db.customSelect('''
-      SELECT EXISTS(SELECT 1 FROM settings WHERE key = '$googleIdKey') AS linked,
-        EXISTS(SELECT 1 FROM settings WHERE key = '$_signedOutKey') AS out,
-        EXISTS(SELECT 1 FROM accounts WHERE deleted_at IS NULL) AS accounts
-      ''').getSingle();
-    if (!row.read<bool>('linked')) return SetupStep.signIn;
-    if (row.read<bool>('out')) return SetupStep.signedOut;
-    return row.read<bool>('accounts')
-        ? SetupStep.done
-        : SetupStep.firstAccounts;
+    final row = await _db
+        .customSelect(
+          'SELECT EXISTS(SELECT 1 FROM accounts WHERE deleted_at IS NULL) AS yes',
+        )
+        .getSingle();
+    return row.read<bool>('yes') ? SetupStep.done : SetupStep.welcome;
   }
 
-  /// Ties the data to a Google account. The email is kept on this phone only,
-  /// so that the owner knows which account to come back with.
+  /// Remembers whose Google Drive receives the backups. The email is kept on
+  /// this phone only.
   Future<void> link(GoogleAccount account) => _db.transaction(() async {
     await _set(googleIdKey, account.id);
     await _remove(_signedOutKey);
@@ -55,13 +50,31 @@ class OwnerRepository {
     await (email == null ? _remove(_emailKey) : _set(_emailKey, email));
   });
 
-  /// Still known after a sign-out: only this account can come back.
-  Future<GoogleAccount?> google() async {
-    final id = await _get(googleIdKey);
-    return id == null ? null : (id: id, email: await _get(_emailKey));
-  }
+  Future<void> unlink() => _db.transaction(() async {
+    await _remove(googleIdKey);
+    await _remove(_emailKey);
+    await _remove(_signedOutKey);
+  });
 
-  Future<void> signOut() => _set(_signedOutKey, '1');
+  /// Null: no account. Versions up to 16 kept the account after a sign-out, with
+  /// a mark: it is not used without asking again.
+  Stream<GoogleAccount?> watchGoogle() => _db
+      .customSelect(
+        '''
+        SELECT (SELECT value FROM settings WHERE key = '$googleIdKey') AS id,
+          (SELECT value FROM settings WHERE key = '$_emailKey') AS email,
+          EXISTS(SELECT 1 FROM settings WHERE key = '$_signedOutKey') AS out''',
+        readsFrom: {_db.settings},
+      )
+      .watchSingle()
+      .map((row) {
+        final id = row.readNullable<String>('id');
+        return id == null || row.read<bool>('out')
+            ? null
+            : (id: id, email: row.readNullable<String>('email'));
+      });
+
+  Future<GoogleAccount?> google() => watchGoogle().first;
 
   /// Null: the phone's language.
   Future<String?> language() => _get(_languageKey);
@@ -71,7 +84,7 @@ class OwnerRepository {
   Future<int?> lockDelay() async => int.tryParse(await _get(_lockKey) ?? '');
   Future<void> setLockDelay(int minutes) => _set(_lockKey, '$minutes');
 
-  /// True the first time only: Android's question about notifications is asked
+  /// True the first time only: the phone's question about notifications is asked
   /// once.
   Future<bool> mayAskForReminders() => _db.transaction(() async {
     if (await _get(_askedKey) != null) return false;

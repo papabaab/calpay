@@ -30,7 +30,7 @@ const homePath = '/cashflow';
 
 /// What can be reached now. Only [open] gives access to the whole app.
 enum Gate {
-  signIn('/welcome'),
+  welcome('/welcome'),
   firstAccounts('/start'),
   locked(lockedPath),
   open(null);
@@ -49,7 +49,7 @@ GoRouter createRouter(ValueListenable<Gate> gate) => GoRouter(
   },
   routes: [
     GoRoute(
-      path: Gate.signIn.onlyPath!,
+      path: Gate.welcome.onlyPath!,
       builder: (_, _) => const WelcomePage(),
     ),
     GoRoute(

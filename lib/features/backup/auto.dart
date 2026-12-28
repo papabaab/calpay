@@ -4,9 +4,11 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/data/owner_repository.dart' show GoogleAccount;
 import '../../core/data/providers.dart';
 import '../../core/db/open.dart';
 import '../../core/money/period.dart';
+import '../access/google.dart' show SignInProblem;
 import '../access/lock.dart';
 import '../access/setup.dart';
 import 'backup.dart';
@@ -14,6 +16,9 @@ import 'backup_section.dart' show dataFileProvider;
 import 'drive.dart';
 
 final driveProvider = Provider<Drive>((_) => phoneDrive);
+
+/// Not on iPhone yet: Google needs an identifier made for it.
+final driveAvailableProvider = Provider((_) => !Platform.isIOS);
 
 /// Days between two automatic backups.
 const backupEvery = [1, 7, 30];
@@ -41,7 +46,7 @@ extension Lateness on AutoState {
       today.isAfter(last.plusDays(every + _lateAfterDays));
 }
 
-/// What is kept in Android's key storage. [sent] holds the IDs of the files
+/// What is kept in the phone's key storage. [sent] holds the IDs of the files
 /// this phone has sent, the only ones it may put in the bin.
 typedef _Saved = ({int every, Day last, List<String> sent, String password});
 
@@ -120,9 +125,10 @@ class AutoBackup extends AsyncNotifier<AutoState?> {
   /// believe to be protected. Throws a [DriveProblem].
   Future<void> turnOn(int every, String password) async {
     final today = ref.read(todayProvider);
-    await _allow();
-    final id = await _send(password, today);
+    final account = await _allow();
+    final id = await _send(account.email, password, today);
     if (!ref.mounted) return; // erased meanwhile
+    await ref.read(ownerRepositoryProvider).link(account);
     await _write((every: every, last: today, sent: [id], password: password));
     state = AsyncData(_shown(await _read()));
     await ref.read(ownerRepositoryProvider).rememberBackup(today);
@@ -142,6 +148,15 @@ class AutoBackup extends AsyncNotifier<AutoState?> {
     state = const AsyncData(null);
   }
 
+  /// Forgets the Google account too. The rest of the app needs none.
+  Future<void> forgetGoogle() async {
+    final google = ref.read(googleProvider);
+    final owner = ref.read(ownerRepositoryProvider);
+    await turnOff();
+    await owner.unlink();
+    await leaveGoogle(google);
+  }
+
   /// Sends a backup if one is due. [retry]: the owner asks for it, so Google may
   /// show its screen, and it need not be due.
   Future<void> run({bool retry = false}) =>
@@ -156,37 +171,47 @@ class AutoBackup extends AsyncNotifier<AutoState?> {
       state = AsyncData(_shown(saved, sending: true));
       DriveProblem? problem;
       try {
-        if (retry) await _allow();
-        final id = await _send(saved.password, today);
-        await _keep(id, today);
+        final owner = ref.read(ownerRepositoryProvider);
+        if (retry) await owner.link(await _allow());
+        // No account, or one signed out in an old version: asked by [retry].
+        final email = (await owner.google())?.email;
+        if (email == null) throw DriveProblem.notAllowed;
+        final id = await _send(email, saved.password, today);
+        await _keep(email, id, today);
       } catch (e) {
         problem = e is DriveProblem ? e : DriveProblem.failed;
       }
       if (!ref.mounted) return;
       state = AsyncData(_shown(await _read(), problem: problem));
     } catch (_) {
-      // Android's key storage did not answer: tried again at the next unlock.
+      // The phone's key storage did not answer: tried again at the next unlock.
     }
   }
 
-  Future<void> _allow() async {
+  /// Asks for a Google account the first time, then for access to its Drive.
+  Future<GoogleAccount> _allow() async {
     final lock = ref.read(lockProvider.notifier);
     final drive = ref.read(driveProvider);
-    final email = await _email();
-    if (!await ref.read(googleProvider).online()) throw DriveProblem.offline;
-    if (!await lock.whilePicking(() => drive.allow(email))) {
-      throw DriveProblem.notAllowed;
+    final google = ref.read(googleProvider);
+    final known = await ref.read(ownerRepositoryProvider).google();
+    if (!await google.online()) throw DriveProblem.offline;
+    try {
+      return await lock.whilePicking(() async {
+        final account = known?.email == null ? await google.ask() : known!;
+        if (await drive.allow(account.email)) return account;
+        throw DriveProblem.notAllowed;
+      });
+    } on SignInProblem catch (p) {
+      throw p == SignInProblem.stopped
+          ? DriveProblem.notAllowed
+          : DriveProblem.failed;
     }
   }
 
-  Future<String?> _email() async =>
-      (await ref.read(ownerRepositoryProvider).google())?.email;
-
-  Future<String> _send(String password, Day today) async {
+  Future<String> _send(String? email, String password, Day today) async {
     final drive = ref.read(driveProvider);
     final db = ref.read(databaseProvider);
     final google = ref.read(googleProvider);
-    final email = await _email();
     final data = await ref.read(dataFileProvider)();
     if (!await google.online()) throw DriveProblem.offline;
     try {
@@ -204,10 +229,9 @@ class AutoBackup extends AsyncNotifier<AutoState?> {
     }
   }
 
-  Future<void> _keep(String id, Day today) async {
+  Future<void> _keep(String? email, String id, Day today) async {
     final drive = ref.read(driveProvider);
     final owner = ref.read(ownerRepositoryProvider);
-    final email = await _email();
     var saved = await _read();
     if (saved == null) return;
     saved = await _change(last: today, sent: [...saved.sent, id]);

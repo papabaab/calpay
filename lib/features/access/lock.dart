@@ -100,7 +100,7 @@ class Lock extends Notifier<bool> {
   Future<UnlockResult> unlock(AppLocalizations t) async {
     final result = await ref.read(phoneUnlockProvider)(t);
     if (result == UnlockResult.unlocked) {
-      // Android's PIN screen hides Calpay: not time away.
+      // The PIN screen of Android hides Calpay: not time away.
       _hiddenAt = null;
       state = false;
     }

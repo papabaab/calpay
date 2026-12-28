@@ -61,7 +61,8 @@ class AppShell extends ConsumerWidget {
                   ),
                 ),
                 tab(2, Icons.adjust_rounded, t.navPlan, badge: waiting),
-                tab(3, Icons.chat_bubble_outline_rounded, t.navAssistant),
+                if (ref.watch(aiAvailableProvider))
+                  tab(3, Icons.chat_bubble_outline_rounded, t.navAssistant),
               ],
             ),
           ),

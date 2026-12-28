@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -83,6 +85,10 @@ final chatFiguresProvider = Provider(
 final ownerRepositoryProvider = Provider(
   (ref) => OwnerRepository(ref.watch(databaseProvider)),
 );
+
+/// Not on iPhone yet: the AI needs a Firebase app for it, or a model on the
+/// phone. Nothing about it is shown there.
+final aiAvailableProvider = Provider((_) => !Platform.isIOS);
 
 /// Replaced in tests.
 final aiSendProvider = Provider<AiSend>((_) => sendToGoogle);

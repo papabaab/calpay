@@ -7,11 +7,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../../app/widgets.dart';
 import '../../l10n/app_localizations.dart';
-import '../backup/backup.dart' show cleanPickedFiles;
+import '../backup/backup.dart' show cleanPickedFiles, pickedFilesFolder;
 
 /// A photo given to the next page. Never the bytes alone: the router writes out
 /// what it can on every change of page, and that would be the whole photo.
@@ -29,7 +28,7 @@ Future<Uint8List?> _pick(ImageSource from) async {
     final photo = await ImagePicker().pickImage(source: from);
     return await photo?.readAsBytes();
   } finally {
-    await cleanPickedFiles(await getTemporaryDirectory());
+    await cleanPickedFiles(await pickedFilesFolder());
   }
 }
 

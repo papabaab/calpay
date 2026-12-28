@@ -3,6 +3,7 @@ import 'dart:isolate';
 
 import 'package:drift/native.dart';
 import 'package:path/path.dart' show basename;
+import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../../core/data/owner_repository.dart';
@@ -37,10 +38,17 @@ Future<void> cleanBackupFiles(Directory folder) async {
   }
 }
 
-/// Copies that Android's file and photo choices make for the app, not the
+/// Where the phone puts the copies of the files and photos that are chosen.
+Future<Directory> pickedFilesFolder() async =>
+    Platform.isIOS ? Directory.systemTemp : await getTemporaryDirectory();
+
+/// Copies that the phone's file and photo choices make for the app, not the
 /// owner's files. Nothing protects them, so they go at once. A chosen file is
-/// in a folder of its own, and a new photo has a random name.
-final _pickedCopy = RegExp(r'^(file_dialog-|[0-9a-f]{8}-[0-9a-f]{4}-)');
+/// in a folder of its own, and a new photo has a random name. On iPhone the names
+/// are others, and a chosen file is removed by the restore.
+final _pickedCopy = RegExp(
+  r'^(file_dialog-|[0-9a-f]{8}-[0-9a-f]{4}-|image_picker_)|\.calpay$',
+);
 
 Future<void> cleanPickedFiles(Directory cache) => _bestEffort(() async {
   await for (final copy in cache.list()) {

@@ -305,4 +305,35 @@ void main() {
     await settingsAndBack();
     expect(find.byType(InteractiveViewer), findsOneWidget);
   });
+
+  testWidgets('touching beside a text field closes the keyboard', (
+    tester,
+  ) async {
+    await TestApp.start(tester);
+    final keyboard = tester.testTextInput;
+
+    router(tester).push<void>('/add');
+    await settle(tester);
+    await tester.showKeyboard(find.byType(TextField).first);
+    await tester.enterText(find.byType(TextField).first, '4321');
+    expect(keyboard.isVisible, isTrue);
+    await tap(tester, find.byType(TextField).at(1));
+    expect(keyboard.isVisible, isTrue, reason: 'another field');
+    await tap(tester, find.widgetWithText(PageHeader, 'Ajouter'));
+    expect(keyboard.isVisible, isFalse);
+    expect(find.text('4321'), findsOneWidget);
+    // A button works at the first touch.
+    await tester.showKeyboard(find.byType(TextField).first);
+    await tap(tester, find.text('Enregistrer'));
+    expect(find.text('4321'), findsNothing);
+
+    // In a panel, which stays open.
+    router(tester).push<void>('/categories');
+    await settle(tester);
+    await tap(tester, find.text('Nouvelle catégorie'));
+    expect(keyboard.isVisible, isTrue);
+    await tap(tester, find.text('Nouvelle catégorie').last);
+    expect(keyboard.isVisible, isFalse);
+    expect(find.text('Annuler'), findsOneWidget);
+  });
 }

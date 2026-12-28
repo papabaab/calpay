@@ -483,23 +483,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get welcomePrivacy =>
-      'Your data stays on this phone. Internet is needed to sign in, not afterwards.';
-
-  @override
-  String get continueWithGoogle => 'Continue with Google';
-
-  @override
-  String get signingIn => 'Signing in…';
-
-  @override
-  String get signInOffline =>
-      'No internet access. Signing in needs it: turn on Wi-Fi or mobile data, then try again.';
-
-  @override
-  String get signInStopped => 'The sign-in was not completed. Try again.';
-
-  @override
-  String get signInFailed => 'The sign-in failed. Try again in a moment.';
+      'Your data stays on this phone. No account and no internet are needed.';
 
   @override
   String get firstAccountsTitle => 'Your accounts today';
@@ -697,10 +681,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'The restore failed. Nothing has changed on this phone.';
 
   @override
-  String get restoreSignIn =>
-      'Calpay will then reopen and ask for your Google account.';
-
-  @override
   String get lockSetting => 'Lock';
 
   @override
@@ -719,58 +699,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get googleConnected => 'Connected';
-
-  @override
-  String get signOutKeepData => 'Sign out, without erasing the data';
-
-  @override
-  String get signOutTitle => 'Sign out?';
-
-  @override
-  String get signOutBody =>
-      'Your data stays on this phone, but Calpay stays closed until you sign in again, even to add an expense. Signing in will need internet.';
-
-  @override
-  String signOutSameAccount(String email) {
-    return 'You will need to come back with the same account: $email';
-  }
-
-  @override
-  String get signOutOffline =>
-      'You are offline. If you sign out now, you cannot open Calpay again until you have internet.';
-
-  @override
-  String get signOut => 'Sign out';
-
-  @override
-  String get signingOut => 'Signing out…';
-
-  @override
-  String get staySignedIn => 'Stay signed in';
-
-  @override
-  String get signOutFailed => 'The sign-out failed. Try again.';
-
-  @override
-  String get signedOutBody =>
-      'You are signed out. Sign in with the same Google account to get back to your data.';
-
-  @override
-  String get otherAccount =>
-      'The data on this phone belongs to another Google account. To use this one, first back the data up, then erase it.';
-
-  @override
-  String get pickOtherAccount => 'Choose another account';
-
-  @override
-  String get backUpThenErase => 'Back up, then erase';
-
-  @override
-  String get changeAccount => 'Change account';
-
-  @override
-  String get changeAccountBody =>
-      'Back your data up first, then erase it from this phone. You can restore the file after signing in with the new account.';
 
   @override
   String get eraseAll => 'Erase all data';
@@ -793,11 +721,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get eraseFailed => 'The erase could not be completed. Try again.';
-
-  @override
-  String budgetsOf(String month) {
-    return 'Budgets: $month';
-  }
 
   @override
   String get noBudgets =>
@@ -962,7 +885,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remindersOff =>
-      'No reminder: Calpay’s notifications are blocked in Android’s settings.';
+      'No reminder: Calpay’s notifications are blocked in the phone’s settings.';
 
   @override
   String get goals => 'Savings goals';
@@ -1302,6 +1225,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Waiting receipts are read while Calpay is open and online. Tap a receipt to check it or fill it in.';
 
   @override
+  String get openReceiptsFill => 'Tap a receipt to enter the expense.';
+
+  @override
+  String get receiptToFill => 'To fill in';
+
+  @override
   String get noOpenReceipts => 'No receipt to handle.';
 
   @override
@@ -1463,4 +1392,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatSaved => 'Saved.';
+
+  @override
+  String budgetsOf(String month) {
+    return 'Budgets: $month';
+  }
+
+  @override
+  String get begin => 'Get started';
+
+  @override
+  String get unlinkGoogle => 'Unlink Google';
+
+  @override
+  String get unlinkGoogleTitle => 'Unlink your Google account?';
+
+  @override
+  String get unlinkGoogleBody =>
+      'Automatic backups stop, and Calpay forgets this account. Your data stays on this phone, and the backups already sent stay in your Google Drive.';
 }

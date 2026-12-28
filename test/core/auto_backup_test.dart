@@ -119,6 +119,16 @@ void main() {
     expect(Directory('${data.parent.path}/auto').existsSync(), isFalse);
   });
 
+  test('data gone, as after a removal on iPhone: the password too', () async {
+    await keyStorage.write(key: autoBackupName, value: 'left');
+    final file = File('${root.path}/new.db');
+    await (await openAppDatabase(file)).close();
+    expect(await kept(), isNull);
+    await keyStorage.write(key: autoBackupName, value: 'current');
+    await (await openAppDatabase(file)).close();
+    expect(await kept(), 'current');
+  });
+
   test('nothing is kept until the first one is sent', () async {
     await state();
     allowed = false;
@@ -158,6 +168,15 @@ void main() {
     // The phone's clock was wrong.
     await open(DateTime(2026, 12, 1));
     expect(sent, hasLength(4));
+  });
+
+  test('no Google account known: nothing leaves until it is asked', () async {
+    await state();
+    await auto().turnOn(1, password);
+    await OwnerRepository(db).unlink();
+    await open(DateTime(2027, 1, 5, 9));
+    expect(sent, hasLength(1));
+    expect((await state())!.problem, DriveProblem.notAllowed);
   });
 
   test('a failure is told, changes no date, and is tried again', () async {

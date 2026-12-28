@@ -135,6 +135,7 @@ void main() {
       tester,
     ) async {
       final app = await TestApp.start(tester, unlocked: false, accounts: false);
+      await tap(tester, find.text('Commencer'));
       await tester.enterText(find.byType(TextField).first, '500');
       await tap(tester, find.text('Continuer'));
       expect(notice, findsOneWidget);

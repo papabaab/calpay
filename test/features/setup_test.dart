@@ -1,5 +1,4 @@
 import 'package:calpay/core/data/account_repository.dart';
-import 'package:calpay/features/access/google.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -7,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'helpers.dart';
 
 void main() {
-  final signIn = find.text('Continuer avec Google');
+  final begin = find.text('Commencer');
   final accountsTitle = find.text('Vos comptes aujourd’hui');
   final unlock = find.byIcon(Icons.lock_outline);
 
@@ -29,7 +28,7 @@ void main() {
   Future<List<AccountInfo>> saved(TestApp app) =>
       app.run(() => AccountRepository(app.db).watchAll().first);
 
-  testWidgets('first launch: sign in, type the balances, use the app', (
+  testWidgets('first launch: no account, type the balances, use the app', (
     tester,
   ) async {
     final app = await TestApp.start(
@@ -38,13 +37,12 @@ void main() {
       accounts: false,
       unlocked: false,
     );
-    expect(find.textContaining('Internet est nécessaire'), findsOneWidget);
-    expect(app.askedGoogle, 0);
-    onlyShows(tester, signIn);
+    expect(find.textContaining('Aucun compte'), findsOneWidget);
+    onlyShows(tester, begin);
     await settle(tester);
-    expect(signIn, findsOneWidget);
+    expect(begin, findsOneWidget);
 
-    await tap(tester, signIn);
+    await tap(tester, begin);
     expect(accountsTitle, findsOneWidget);
     onlyShows(tester, accountsTitle);
     await settle(tester);
@@ -71,40 +69,21 @@ void main() {
     );
   });
 
-  testWidgets('offline: the first launch explains, then works', (tester) async {
+  testWidgets('the whole app works without Google nor internet', (
+    tester,
+  ) async {
     final app = await TestApp.start(
       tester,
       signedIn: false,
       accounts: false,
       unlocked: false,
     );
-    app.google = SignInProblem.offline;
-    await tap(tester, signIn);
-    expect(find.textContaining('Pas d’accès à Internet'), findsOneWidget);
-    app.google = SignInProblem.stopped;
-    await tap(tester, find.text('Réessayer'));
-    expect(find.textContaining('n’est pas terminée'), findsOneWidget);
-    app.google = StateError('anything else');
-    await tap(tester, find.text('Réessayer'));
-    expect(find.textContaining('a échoué'), findsOneWidget);
-    app.google = owner1;
-    await tap(tester, find.text('Réessayer'));
-    expect(accountsTitle, findsOneWidget);
-  });
+    app.online = false;
+    await tap(tester, begin);
 
-  testWidgets('once signed in, Google is never needed again', (tester) async {
-    final app = await TestApp.start(
-      tester,
-      signedIn: false,
-      accounts: false,
-      unlocked: false,
-    );
-    await tap(tester, signIn);
-
-    // Stopped before the accounts: they are asked again, not the sign-in.
-    app.google = SignInProblem.offline;
+    // Stopped before the accounts: nothing was kept, so it starts again.
     await app.open();
-    expect(accountsTitle, findsOneWidget);
+    await tap(tester, begin);
     await tester.enterText(find.byType(TextField).first, '0');
     await tap(tester, find.text('Continuer'));
 
@@ -116,17 +95,33 @@ void main() {
     expect(await app.savedEntries(), 1);
     await tap(tester, unlock);
     expect(find.text('Cashflow'), findsWidgets);
-    expect(app.askedGoogle, 1);
+    expect(app.askedGoogle, 0);
   });
 
-  testWidgets('signing in does not unlock data already on the phone', (
+  testWidgets('without AI nor Drive, as on iPhone, nothing leads to them', (
     tester,
   ) async {
-    await TestApp.start(tester, signedIn: false, unlocked: false);
-    await tap(tester, signIn);
-    expect(unlock, findsOneWidget);
-    expect(find.text('Cashflow'), findsNothing);
-    expect(accountsTitle, findsNothing);
+    final app = await TestApp.start(
+      tester,
+      signedIn: false,
+      accounts: false,
+      unlocked: false,
+      iphone: true,
+    );
+    await tap(tester, begin);
+    await tester.enterText(find.byType(TextField).first, '0');
+    await tap(tester, find.text('Continuer'));
+    expect(find.text('Cashflow'), findsWidgets); // no notice about the AI
+    expect(find.text('Assistant'), findsNothing);
+    await tap(tester, find.byTooltip('Ajouter une écriture'));
+    expect(find.text('Reçu'), findsOneWidget);
+    expect(find.text('Liste rapide'), findsNothing);
+    await app.open();
+    await tap(tester, unlock);
+    await tap(tester, find.byIcon(Icons.tune_rounded));
+    expect(find.text('Créer une sauvegarde'), findsOneWidget);
+    expect(find.textContaining('Google'), findsNothing);
+    expect(find.textContaining('IA'), findsNothing);
   });
 
   for (final (size, scale) in [
@@ -135,7 +130,7 @@ void main() {
   ]) {
     testWidgets('both pages fit $size with text x$scale', (tester) async {
       // Any overflow fails the test.
-      final app = await TestApp.start(
+      await TestApp.start(
         tester,
         signedIn: false,
         accounts: false,
@@ -143,10 +138,7 @@ void main() {
         size: size,
         textScale: scale,
       );
-      app.google = SignInProblem.offline;
-      await tap(tester, signIn);
-      app.google = owner1;
-      await tap(tester, find.text('Réessayer'));
+      await tap(tester, begin);
       await tap(tester, find.text('Continuer'));
       expect(accountsTitle, findsOneWidget);
       // On a phone held sideways, the keyboard takes the room of the title. The

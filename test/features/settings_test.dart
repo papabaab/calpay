@@ -9,7 +9,6 @@ import 'package:calpay/core/db/open.dart';
 import 'package:calpay/features/access/google.dart';
 import 'package:calpay/features/access/lock.dart';
 import 'package:calpay/features/plan/reminders.dart';
-import 'package:calpay/features/settings/settings_page.dart';
 import 'package:calpay/l10n/app_localizations.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/material.dart';
@@ -21,10 +20,7 @@ import 'helpers.dart';
 
 void main() {
   final locked = find.byIcon(Icons.lock_outline);
-  final signIn = find.text('Continuer avec Google');
-  final signOutLink = find.text('Se déconnecter, sans effacer les données');
-  final signOut = find.widgetWithText(FilledButton, 'Se déconnecter');
-  final backUp = find.text('Créer une sauvegarde');
+  final unlink = find.text('Dissocier Google');
   final eraseAll = find.text('Effacer toutes les données');
   const other = (id: 'google-2', email: 'other@example.com');
 
@@ -51,125 +47,86 @@ void main() {
     return app;
   }
 
-  testWidgets('sign-out: closed until the same account comes back, locked', (
+  testWidgets('unlinked: Google forgotten, backups stopped, app still open', (
     tester,
   ) async {
-    final app = await settings(tester);
-    expect(find.text('owner@example.com'), findsOneWidget);
-    expect(find.text('Version $appVersion'), findsOneWidget);
-    await tap(tester, signOutLink);
-    expect(find.textContaining('demandera Internet'), findsOneWidget);
-    expect(find.textContaining('owner@example.com'), findsWidgets);
-    expect(find.textContaining('hors ligne'), findsNothing);
-    await tap(tester, find.text('Rester connecté'));
-    expect(signOut, findsNothing);
-
-    await tap(tester, signOutLink);
-    await tap(tester, signOut);
-    expect(app.leftGoogle, 1);
-    expect(find.textContaining('Vous êtes déconnecté'), findsOneWidget);
-    expect(find.textContaining('owner@example.com'), findsNothing);
-
-    await app.open(); // stopped and started again: still closed
-    expect(signIn, findsOneWidget);
-    expect(locked, findsNothing);
-    app.google = SignInProblem.offline;
-    await tap(tester, signIn);
-    expect(find.textContaining('Pas d’accès à Internet'), findsOneWidget);
-
-    app.google = owner1;
-    await tap(tester, find.text('Réessayer'));
-    expect(locked, findsOneWidget);
-    expect(find.text('Espèces'), findsWidgets);
-  });
-
-  testWidgets('sign-out then back at once: the fingerprint is still asked', (
-    tester,
-  ) async {
-    await settings(tester);
-    await tap(tester, signOutLink);
-    await tap(tester, signOut);
-    await tap(tester, signIn);
-    expect(locked, findsOneWidget);
-    expect(find.text('Cashflow'), findsNothing);
-  });
-
-  testWidgets('offline: a clearer warning, and Google cannot stop it', (
-    tester,
-  ) async {
-    final app = await settings(tester);
-    app
-      ..online = false
-      ..leaveGoogle = () => Completer<void>().future; // never answers
-    await tap(tester, signOutLink);
-    expect(find.textContaining('Vous êtes hors ligne'), findsOneWidget);
-    await tester.tap(signOut);
-    await tester.pump();
-    expect(find.text('Déconnexion…'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 6));
-    await settle(tester);
-    expect(find.textContaining('Vous êtes déconnecté'), findsOneWidget);
-
-    app.leaveGoogle = () => throw StateError('Google is broken');
-    await tap(tester, signIn);
-    await tap(tester, locked);
-    await tap(tester, find.byIcon(Icons.tune_rounded));
-    await tap(tester, signOutLink);
-    await tap(tester, signOut);
-    expect(find.textContaining('Vous êtes déconnecté'), findsOneWidget);
-  });
-
-  testWidgets('another account: refused, and the data stays out of reach', (
-    tester,
-  ) async {
-    final app = await settings(tester);
-    // Overdue, but nothing may leave once signed out.
     FlutterSecureStorage.setMockInitialValues({
       'auto_backup':
-          '{"every":1,"last":"2026-12-01","sent":[],"password":"secret"}',
+          '{"every":7,"last":"2026-12-25","sent":["a"],"password":"secret"}',
     });
-    var online = 0;
+    final app = await settings(tester);
+    app.leaveGoogle = () => throw StateError('Google is broken');
+    expect(find.text('owner@example.com'), findsOneWidget);
+    await tap(tester, unlink);
+    await tap(tester, find.text('Annuler'));
+    expect(find.text('owner@example.com'), findsOneWidget);
+
+    await tap(tester, unlink);
+    await tap(tester, find.widgetWithText(FilledButton, 'Dissocier Google'));
+    expect(app.leftGoogle, 1);
+    expect(find.text('owner@example.com'), findsNothing);
+    expect(unlink, findsNothing);
+    expect(find.text('Jamais'), findsOneWidget);
+    expect(await keyStorage.read(key: autoBackupName), isNull);
+    await app.open();
+    await tap(tester, locked);
+    expect(find.text('Cashflow'), findsWidgets);
+  });
+
+  testWidgets('signed out before the update: the data opens, not Google', (
+    tester,
+  ) async {
+    final app = await TestApp.start(tester, unlocked: false);
+    await app.run(
+      () => app.db.customStatement(
+        "INSERT INTO settings (key, value) VALUES ('signed_out', '1')",
+      ),
+    );
+    await app.open();
+    await tap(tester, locked);
+    await tap(tester, find.byIcon(Icons.tune_rounded));
+    expect(find.text('owner@example.com'), findsNothing);
+    expect(await app.run(OwnerRepository(app.db).google), isNull);
+  });
+
+  testWidgets('no account yet: turning on the backup asks for one', (
+    tester,
+  ) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final app = await TestApp.start(tester, signedIn: false);
+    final asked = <String?>[];
     app
-      ..dataFile = File('nowhere/calpay.db')
-      ..onOnline = () => online++;
-    await tap(tester, signOutLink);
-    await tap(tester, signOut);
+      ..google = SignInProblem.stopped
+      ..drive = (
+        allow: (email) async {
+          asked.add(email);
+          return false;
+        },
+        send: app.drive.send,
+        discard: app.drive.discard,
+      );
+    await tap(tester, find.byIcon(Icons.tune_rounded));
+    expect(find.text('Compte Google'), findsNothing);
+    await tap(tester, find.text('Jamais'));
+    await tap(tester, find.text('Chaque semaine'));
+    for (final field in [
+      find.byType(TextField).first,
+      find.byType(TextField).last,
+    ]) {
+      await tester.enterText(field, 'motdepasse 2026');
+    }
+    await settle(tester);
+    final send = find.widgetWithText(FilledButton, 'Activer et envoyer');
+    await tap(tester, send);
+    await settle(tester);
+    expect(find.textContaining('n’a pas donné accès'), findsOneWidget);
+    expect(asked, isEmpty);
     app.google = other;
-    await tap(tester, signIn);
-    online = 0;
-    expect(find.textContaining('un autre compte Google'), findsOneWidget);
-    expect(find.textContaining('owner@example.com'), findsNothing);
-    expect(app.leftGoogle, 2); // the refused account does not stay
-    expect(await app.run(OwnerRepository(app.db).google), owner1);
-
-    // Not without the owner's fingerprint.
-    app.phoneAnswer = UnlockResult.refused;
-    await tap(tester, find.text('Sauvegarder puis effacer'));
-    expect(backUp, findsNothing);
-    expect(eraseAll, findsNothing);
-    app.phoneAnswer = UnlockResult.unlocked;
-    await tap(tester, find.text('Sauvegarder puis effacer'));
-    expect(backUp, findsOneWidget);
-    expect(eraseAll, findsOneWidget);
-    expect(online, 0); // the first thing a sending asks
-    // It would give the data to the old account again.
-    expect(find.text('Restaurer un fichier'), findsNothing);
-
-    // The panel goes too, or anyone could then erase without a fingerprint.
-    await tap(tester, eraseAll);
-    expect(find.text('Garder mes données'), findsOneWidget);
-    await app.leaveFor(const Duration(minutes: 2));
-    expect(find.text('Garder mes données'), findsNothing);
-    expect(backUp, findsNothing);
-    expect(find.text('Sauvegarder puis effacer'), findsOneWidget);
-    await tap(tester, find.text('Sauvegarder puis effacer'));
-    await tap(tester, find.byIcon(Icons.chevron_left_rounded));
-    expect(backUp, findsNothing);
-
-    // Going back has locked the app again.
-    app.google = owner1;
-    await tap(tester, find.text('Choisir un autre compte'));
-    expect(locked, findsOneWidget);
+    await tap(tester, send);
+    await settle(tester);
+    expect(asked, ['other@example.com']);
+    // Refused: the account is not kept.
+    expect(await app.run(OwnerRepository(app.db).google), isNull);
   });
 
   testWidgets('from Settings, the erase panel goes away on lock', (
@@ -307,7 +264,7 @@ void main() {
   for (final language in ['fr', 'en']) {
     testWidgets('small screen and large text: $language', (tester) async {
       // Any overflow fails the test.
-      final app = await settings(
+      await settings(
         tester,
         language: language,
         textScale: 2,
@@ -319,13 +276,9 @@ void main() {
       await tap(tester, find.text(t.cancel));
       await tap(tester, find.text(t.eraseAll));
       await tap(tester, find.text(t.keepData));
-      app.online = false;
-      await tap(tester, find.text(t.signOutKeepData));
-      await tap(tester, find.widgetWithText(FilledButton, t.signOut));
-      app.google = other;
-      await tap(tester, find.text(t.continueWithGoogle));
-      await tap(tester, find.text(t.backUpThenErase));
-      expect(find.text(t.changeAccount), findsOneWidget);
+      await tap(tester, find.text(t.unlinkGoogle));
+      await tap(tester, find.widgetWithText(FilledButton, t.unlinkGoogle));
+      expect(find.text(t.googleAccount), findsNothing);
     });
   }
 
@@ -354,7 +307,6 @@ void main() {
       final owner = OwnerRepository(db);
       await owner.link(owner1);
       await owner.setLanguage('en');
-      await owner.signOut();
       await db.close();
       oldKey = await keyStorage.read(key: databaseKeyName);
     });
@@ -401,15 +353,13 @@ void main() {
         await tester.pump(const Duration(milliseconds: 10));
       }
     });
-    // Signed out, in the language of the data; another account is refused.
-    await waitFor(find.textContaining('You are signed out'));
-    await tap(tester, find.text('Continue with Google'));
-    expect(find.text('Back up, then erase'), findsOneWidget);
     // There is no phone to ask here, so the lock is opened directly.
+    await waitFor(find.text('Unlock'));
     ProviderScope.containerOf(
       tester.element(find.byType(Scaffold).first),
     ).read(lockProvider.notifier).openUnprotected();
     await settle(tester);
+    await tap(tester, find.byIcon(Icons.tune_rounded));
     await tap(tester, find.text('Erase all data'));
     expect(find.textContaining('permanently erased'), findsOneWidget);
     await tap(tester, find.text('Keep my data'));
@@ -418,17 +368,16 @@ void main() {
     await tap(tester, find.text('Erase all data'));
     await tester.tap(find.widgetWithText(FilledButton, 'Erase'));
     // In the phone's language again.
-    await waitFor(signIn);
-    expect(left, 2);
+    await waitFor(find.text('Commencer'));
+    expect(left, 1);
     expect(reminded.last, isEmpty); // no name of the erased data comes back
-    expect(find.textContaining('Vous êtes déconnecté'), findsNothing);
     expect(find.byType(SnackBar), findsNothing);
     final newKey = await tester.runAsync(
       () => keyStorage.read(key: databaseKeyName),
     );
     expect(newKey, isNotNull);
     expect(newKey, isNot(oldKey));
-    await tap(tester, signIn); // the account refused before
+    await tap(tester, find.text('Commencer'));
     await waitFor(find.text('Vos comptes aujourd’hui'));
   });
 }

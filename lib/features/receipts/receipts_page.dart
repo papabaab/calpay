@@ -60,7 +60,8 @@ class _ReceiptsPageState extends ConsumerState<ReceiptsPage> {
     final receipts = ref.watch(openReceiptsProvider);
     final reading = ref.watch(receiptQueueProvider);
     final all = receipts.value ?? const <OpenReceipt>[];
-    final unread = all.any((r) => r.status != ReceiptStatus.ready);
+    final ai = ref.watch(aiAvailableProvider);
+    final unread = ai && all.any((r) => r.status != ReceiptStatus.ready);
 
     String about(OpenReceipt r) {
       final day = formatShortDay(Day.of(r.takenAt.toLocal()), t.localeName);
@@ -97,12 +98,19 @@ class _ReceiptsPageState extends ConsumerState<ReceiptsPage> {
         if (receipts.hasError)
           LoadFailed(onRetry: () => ref.invalidate(openReceiptsProvider))
         else if (receipts.hasValue) ...[
-          Text(all.isEmpty ? t.noOpenReceipts : t.openReceiptsHelp),
+          Text(
+            all.isEmpty
+                ? t.noOpenReceipts
+                : ai
+                ? t.openReceiptsHelp
+                : t.openReceiptsFill,
+          ),
           const SizedBox(height: 8),
           for (final r in all)
             RowLink(
               key: ValueKey(r.id),
               switch (r.status) {
+                _ when !ai => t.receiptToFill,
                 _ when r.id == reading => t.receiptBeingRead,
                 ReceiptStatus.ready => t.receiptReady,
                 ReceiptStatus.failed => t.receiptFailed,

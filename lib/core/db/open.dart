@@ -11,6 +11,11 @@ import 'database.dart';
 /// any read error, which would make the existing data unreadable for ever.
 const keyStorage = FlutterSecureStorage(
   aOptions: AndroidOptions(resetOnError: false),
+  // Never in iCloud nor on another iPhone, as on Android: there, a backup of
+  // Calpay with its password is what gives the data back.
+  iOptions: IOSOptions(
+    accessibility: KeychainAccessibility.first_unlock_this_device,
+  ),
 );
 
 const databaseKeyName = 'database_key';
@@ -34,7 +39,11 @@ Future<AppDatabase> openAppDatabase(
   File file, {
   Future<void> Function(AppDatabase db)? onFirstOpen,
 }) async {
-  final key = await _databaseKey(databaseExists: file.existsSync());
+  final exists = file.existsSync();
+  // An iPhone keeps its keys when the app is removed. The key may serve again,
+  // but not the password of the backups of someone who has left.
+  if (!exists) await keyStorage.delete(key: autoBackupName);
+  final key = await _databaseKey(databaseExists: exists);
   final db = AppDatabase(
     NativeDatabase.createInBackground(file, setup: (raw) => applyKey(raw, key)),
     onFirstOpen: onFirstOpen,

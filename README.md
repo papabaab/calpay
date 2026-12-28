@@ -39,7 +39,7 @@ The app is in French and English. Amounts are in CFA francs (FCFA).
 - **There is no Calpay server.** Entries and receipt photos are kept in an encrypted database on the phone. The app has no ads and no analytics.
 - **Locked with your fingerprint, face or phone PIN.** You choose how soon it locks. Amounts on Cashflow and Accounts stay hidden until you touch the eye.
 - **Backups are encrypted with your own password.** Save them to a file, or automatically to your own Google Drive every day, week or month.
-- **Google sign-in is needed once,** at first launch. After that, only AI and Google Drive backups need the internet.
+- **No account is needed.** Google is asked only if you turn on automatic backups to your Drive. Only those and AI need the internet.
 - **AI is off until you agree.** It then sends Google the receipt photo or the text you typed, the names of your categories, accounts and goals, and the totals your question needs. It never sends your full history. **On the free Gemini plan, Google can use this content and people may read it.**
 
 ## Built with
@@ -57,13 +57,14 @@ flutter pub get
 flutter test
 ```
 
-To run the app, you need **your own Firebase project**. The one named in the code accepts only builds signed by its owner, so the Google sign-in would stop you at the first screen.
+The app runs without any setup: `flutter run`. AI and automatic backups need **your own Firebase project**, because the one named in the code accepts only builds signed by its owner.
 
 1. Choose your own app ID in `android/app/build.gradle.kts`. Debug builds add `.debug` to it.
-2. In Firebase, add that Android app with the SHA-1 of your signing key, and turn on Google sign-in.
+2. In Firebase, add that Android app with the SHA-1 of your signing key.
 3. Put your project's values in `lib/core/firebase.dart`, and your web client ID in `lib/features/access/google.dart`.
 4. For AI, also turn on Firebase AI Logic and App Check. For automatic backups, turn on the Google Drive API.
-5. Start it with `flutter run`.
+
+The iPhone version has neither AI nor automatic backups yet. To run it, put your own app ID in `ios/Runner.xcodeproj`, and `DEVELOPMENT_TEAM = <your Apple team>` in a new file, `ios/Flutter/Team.xcconfig`. Git ignores it.
 
 A release build also needs a signing key. `tool/create_signing_key.sh` creates one outside the repository.
 
@@ -71,7 +72,7 @@ To draw the screenshots again after a change: `flutter test tool/screenshots_tes
 
 ## Status
 
-Version 0.1.0, made for its owner's daily use. It runs on Android only and is not on any store.
+Version 0.1.0, made for its owner's daily use. It runs on Android, and on iPhone without AI nor automatic backups. It is not on any store.
 
 - [Architecture](docs/architecture.md): how it is built, and why
 - [Task list](docs/tasks.md): what was done, and how it was checked

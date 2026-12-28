@@ -1,0 +1,17 @@
+name: google_sign_in_ios
+description: Nothing. Takes the place of the real package on iPhone for now.
+version: 6.3.8
+publish_to: none
+environment:
+  sdk: ^3.8.0
+dependencies:
+  flutter:
+    sdk: flutter
+flutter:
+  plugin:
+    implements: google_sign_in
+    platforms:
+      ios:
+        dartPluginClass: GoogleSignInIOS
+      macos: # named by google_sign_in, else Flutter warns
+        dartPluginClass: GoogleSignInIOS

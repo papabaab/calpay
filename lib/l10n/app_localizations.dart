@@ -965,38 +965,8 @@ abstract class AppLocalizations {
   /// No description provided for @welcomePrivacy.
   ///
   /// In fr, this message translates to:
-  /// **'Vos données restent sur ce téléphone. Internet est nécessaire pour vous connecter, plus ensuite.'**
+  /// **'Vos données restent sur ce téléphone. Aucun compte ni Internet n’est nécessaire.'**
   String get welcomePrivacy;
-
-  /// No description provided for @continueWithGoogle.
-  ///
-  /// In fr, this message translates to:
-  /// **'Continuer avec Google'**
-  String get continueWithGoogle;
-
-  /// No description provided for @signingIn.
-  ///
-  /// In fr, this message translates to:
-  /// **'Connexion en cours…'**
-  String get signingIn;
-
-  /// No description provided for @signInOffline.
-  ///
-  /// In fr, this message translates to:
-  /// **'Pas d’accès à Internet. La connexion en a besoin : activez le Wi-Fi ou les données mobiles, puis réessayez.'**
-  String get signInOffline;
-
-  /// No description provided for @signInStopped.
-  ///
-  /// In fr, this message translates to:
-  /// **'La connexion n’est pas terminée. Réessayez.'**
-  String get signInStopped;
-
-  /// No description provided for @signInFailed.
-  ///
-  /// In fr, this message translates to:
-  /// **'La connexion a échoué. Réessayez dans un moment.'**
-  String get signInFailed;
 
   /// No description provided for @firstAccountsTitle.
   ///
@@ -1340,12 +1310,6 @@ abstract class AppLocalizations {
   /// **'La restauration a échoué. Rien n’a changé sur ce téléphone.'**
   String get restoreFailed;
 
-  /// No description provided for @restoreSignIn.
-  ///
-  /// In fr, this message translates to:
-  /// **'Calpay se rouvrira ensuite et demandera votre compte Google.'**
-  String get restoreSignIn;
-
   /// No description provided for @lockSetting.
   ///
   /// In fr, this message translates to:
@@ -1381,96 +1345,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Connecté'**
   String get googleConnected;
-
-  /// No description provided for @signOutKeepData.
-  ///
-  /// In fr, this message translates to:
-  /// **'Se déconnecter, sans effacer les données'**
-  String get signOutKeepData;
-
-  /// No description provided for @signOutTitle.
-  ///
-  /// In fr, this message translates to:
-  /// **'Se déconnecter ?'**
-  String get signOutTitle;
-
-  /// No description provided for @signOutBody.
-  ///
-  /// In fr, this message translates to:
-  /// **'Vos données restent sur ce téléphone, mais Calpay reste fermé jusqu’à votre prochaine connexion, même pour noter une dépense. Cette connexion demandera Internet.'**
-  String get signOutBody;
-
-  /// No description provided for @signOutSameAccount.
-  ///
-  /// In fr, this message translates to:
-  /// **'Vous devrez revenir avec le même compte : {email}'**
-  String signOutSameAccount(String email);
-
-  /// No description provided for @signOutOffline.
-  ///
-  /// In fr, this message translates to:
-  /// **'Vous êtes hors ligne. Si vous vous déconnectez maintenant, vous ne pourrez pas rouvrir Calpay avant d’avoir retrouvé Internet.'**
-  String get signOutOffline;
-
-  /// No description provided for @signOut.
-  ///
-  /// In fr, this message translates to:
-  /// **'Se déconnecter'**
-  String get signOut;
-
-  /// No description provided for @signingOut.
-  ///
-  /// In fr, this message translates to:
-  /// **'Déconnexion…'**
-  String get signingOut;
-
-  /// No description provided for @staySignedIn.
-  ///
-  /// In fr, this message translates to:
-  /// **'Rester connecté'**
-  String get staySignedIn;
-
-  /// No description provided for @signOutFailed.
-  ///
-  /// In fr, this message translates to:
-  /// **'La déconnexion a échoué. Réessayez.'**
-  String get signOutFailed;
-
-  /// No description provided for @signedOutBody.
-  ///
-  /// In fr, this message translates to:
-  /// **'Vous êtes déconnecté. Connectez-vous avec le même compte Google pour retrouver vos données.'**
-  String get signedOutBody;
-
-  /// No description provided for @otherAccount.
-  ///
-  /// In fr, this message translates to:
-  /// **'Les données de ce téléphone appartiennent à un autre compte Google. Pour utiliser celui-ci, il faut d’abord les sauvegarder, puis les effacer.'**
-  String get otherAccount;
-
-  /// No description provided for @pickOtherAccount.
-  ///
-  /// In fr, this message translates to:
-  /// **'Choisir un autre compte'**
-  String get pickOtherAccount;
-
-  /// No description provided for @backUpThenErase.
-  ///
-  /// In fr, this message translates to:
-  /// **'Sauvegarder puis effacer'**
-  String get backUpThenErase;
-
-  /// No description provided for @changeAccount.
-  ///
-  /// In fr, this message translates to:
-  /// **'Changer de compte'**
-  String get changeAccount;
-
-  /// No description provided for @changeAccountBody.
-  ///
-  /// In fr, this message translates to:
-  /// **'Sauvegardez d’abord vos données, puis effacez-les de ce téléphone. Vous pourrez restaurer le fichier après vous être connecté avec le nouveau compte.'**
-  String get changeAccountBody;
 
   /// No description provided for @eraseAll.
   ///
@@ -1513,12 +1387,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'L’effacement n’a pas pu se terminer. Réessayez.'**
   String get eraseFailed;
-
-  /// No description provided for @budgetsOf.
-  ///
-  /// In fr, this message translates to:
-  /// **'Budgets : {month}'**
-  String budgetsOf(String month);
 
   /// No description provided for @noBudgets.
   ///
@@ -1769,7 +1637,7 @@ abstract class AppLocalizations {
   /// No description provided for @remindersOff.
   ///
   /// In fr, this message translates to:
-  /// **'Pas de rappel : les notifications de Calpay sont bloquées dans les réglages d’Android.'**
+  /// **'Pas de rappel : les notifications de Calpay sont bloquées dans les réglages du téléphone.'**
   String get remindersOff;
 
   /// No description provided for @goals.
@@ -2312,6 +2180,18 @@ abstract class AppLocalizations {
   /// **'Les reçus en attente sont lus quand Calpay est ouvert et en ligne. Touchez un reçu pour le vérifier ou le remplir.'**
   String get openReceiptsHelp;
 
+  /// No description provided for @openReceiptsFill.
+  ///
+  /// In fr, this message translates to:
+  /// **'Touchez un reçu pour noter la dépense.'**
+  String get openReceiptsFill;
+
+  /// No description provided for @receiptToFill.
+  ///
+  /// In fr, this message translates to:
+  /// **'À remplir'**
+  String get receiptToFill;
+
   /// No description provided for @noOpenReceipts.
   ///
   /// In fr, this message translates to:
@@ -2551,6 +2431,36 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'C’est enregistré.'**
   String get chatSaved;
+
+  /// No description provided for @budgetsOf.
+  ///
+  /// In fr, this message translates to:
+  /// **'Budgets : {month}'**
+  String budgetsOf(String month);
+
+  /// No description provided for @begin.
+  ///
+  /// In fr, this message translates to:
+  /// **'Commencer'**
+  String get begin;
+
+  /// No description provided for @unlinkGoogle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dissocier Google'**
+  String get unlinkGoogle;
+
+  /// No description provided for @unlinkGoogleTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dissocier votre compte Google ?'**
+  String get unlinkGoogleTitle;
+
+  /// No description provided for @unlinkGoogleBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'La sauvegarde automatique s’arrête, et Calpay oublie ce compte. Vos données restent sur ce téléphone, et les sauvegardes déjà envoyées restent dans votre Google Drive.'**
+  String get unlinkGoogleBody;
 }
 
 class _AppLocalizationsDelegate

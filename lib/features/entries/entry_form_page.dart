@@ -713,7 +713,9 @@ class _EntryFormPageState extends ConsumerState<EntryFormPage> {
     final read = _proposal;
     final before = _old?.amount;
     final waits = receipt.status == ReceiptStatus.queued;
+    final ai = ref.watch(aiAvailableProvider);
     final problem = switch (_aiProblem) {
+      _ when !ai => null,
       _ when !waits => t.receiptUnreadable,
       AiProblem.offline => t.receiptOffline,
       final p? => aiProblemText(p, t),
@@ -749,7 +751,7 @@ class _EntryFormPageState extends ConsumerState<EntryFormPage> {
       Wrap(
         spacing: 20,
         children: [
-          if (read == null) action(t.retry, _read),
+          if (read == null && ai) action(t.retry, _read),
           if (receipt.entryId != null) action(t.receiptKeepMine, _keepMine),
         ],
       ),
@@ -870,7 +872,7 @@ class _Shortcuts extends ConsumerWidget {
             child: Text(t.choosePhoto, textAlign: TextAlign.center),
           ),
         ],
-        children: [Text(t.receiptHelp)],
+        children: [if (ref.read(aiAvailableProvider)) Text(t.receiptHelp)],
       ),
     );
     if (from == null || !context.mounted) return;
@@ -894,22 +896,25 @@ class _Shortcuts extends ConsumerWidget {
       backgroundColor: AppColors.soft,
       foregroundColor: AppColors.ink,
     );
+    final receipt = FilledButton.icon(
+      onPressed: () => _photo(context, ref),
+      style: style,
+      icon: const Icon(Icons.photo_camera_outlined),
+      label: Text(t.receipt),
+    );
     return Padding(
       padding: const EdgeInsets.only(bottom: 15),
-      child: Pair(
-        FilledButton.icon(
-          onPressed: () => _photo(context, ref),
-          style: style,
-          icon: const Icon(Icons.photo_camera_outlined),
-          label: Text(t.receipt),
-        ),
-        FilledButton.icon(
-          onPressed: () => context.go('/assistant?list'),
-          style: style,
-          icon: const Icon(Icons.format_list_bulleted_rounded),
-          label: Text(t.quickList),
-        ),
-      ),
+      child: !ref.watch(aiAvailableProvider)
+          ? SizedBox(width: double.infinity, child: receipt)
+          : Pair(
+              receipt,
+              FilledButton.icon(
+                onPressed: () => context.go('/assistant?list'),
+                style: style,
+                icon: const Icon(Icons.format_list_bulleted_rounded),
+                label: Text(t.quickList),
+              ),
+            ),
     );
   }
 }

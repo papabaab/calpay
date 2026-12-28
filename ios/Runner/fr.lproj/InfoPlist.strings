@@ -1,0 +1,3 @@
+"NSCameraUsageDescription" = "Pour prendre un reçu en photo.";
+"NSFaceIDUsageDescription" = "Pour voir vos comptes et vos chiffres.";
+"NSPhotoLibraryUsageDescription" = "Pour choisir la photo d’un reçu.";

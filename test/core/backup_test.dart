@@ -212,7 +212,7 @@ void main() {
       await restore(a, google: null);
       final db = await a.open();
       expect(await db.select(db.entries).get(), hasLength(31));
-      expect(await OwnerRepository(db).nextStep(), SetupStep.signIn);
+      expect(await OwnerRepository(db).nextStep(), SetupStep.done);
       await db.close();
     });
     expect(a.files, ['calpay.db']);

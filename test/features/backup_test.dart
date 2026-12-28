@@ -136,7 +136,8 @@ void main() {
       await db.close();
     });
     await startApp(tester);
-    await waitFor(tester, find.text('Vos comptes aujourd’hui'));
+    await waitFor(tester, find.text('Commencer'));
+    await tap(tester, find.text('Commencer'));
 
     Directory(
       '${phone.parent.path}/cache/file_dialog-1',
@@ -178,11 +179,12 @@ void main() {
     picker = pickSaved;
     await tap(tester, find.text('Restaurer un fichier'));
     await waitFor(tester, find.textContaining('remplacera'));
-    expect(find.textContaining('compte Google'), findsOneWidget);
     await tester.enterText(find.byType(TextField), password);
     await tap(tester, find.text('Restaurer'));
-    await waitFor(tester, find.text('Continuer avec Google'));
+    await waitFor(tester, locked);
     expect(files(), ['calpay.db']);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
   });
 
   group('settings:', () {

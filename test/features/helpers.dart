@@ -73,6 +73,9 @@ class TestApp {
   bool online = true;
   void Function() onOnline = () {};
 
+  /// Neither AI nor Drive there for now.
+  bool iphone = false;
+
   /// The app hides them at first: most tests read them.
   bool amountsShown = true;
 
@@ -115,6 +118,7 @@ class TestApp {
     Size size = const Size(390, 844),
     File? dataFile,
     bool amountsShown = true,
+    bool iphone = false,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -142,7 +146,8 @@ class TestApp {
     // Database work needs real time, which widget tests normally freeze.
     final app = TestApp._(tester, db, log)
       ..dataFile = dataFile
-      ..amountsShown = amountsShown;
+      ..amountsShown = amountsShown
+      ..iphone = iphone;
     if (signedIn) await app.run(() => OwnerRepository(db).link(owner1));
     if (archived) {
       await app.run(
@@ -170,6 +175,10 @@ class TestApp {
           databaseProvider.overrideWithValue(db),
           if (amountsShown)
             amountsShownProvider.overrideWithBuild((_, _) => true),
+          if (iphone) ...[
+            aiAvailableProvider.overrideWithValue(false),
+            driveAvailableProvider.overrideWithValue(false),
+          ],
           setupAtStartProvider.overrideWithValue(step),
           languageAtStartProvider.overrideWithValue(language),
           lockDelayAtStartProvider.overrideWithValue(lockDelay),
@@ -193,6 +202,7 @@ class TestApp {
             replace: (all, _) async => reminders = all,
             ask: () async {
               askedToRemind++;
+              reminders = []; // an iPhone drops what came before its yes
             },
             allowed: () async => mayRemind,
           )),

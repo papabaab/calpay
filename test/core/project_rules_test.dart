@@ -77,7 +77,7 @@ void main() {
     expect(users('package:firebase_(ai|app_check)'), [
       'lib/core/ai/gateway.dart',
     ]);
-    expect(users('package:(firebase_auth|google_sign_in)'), [
+    expect(users('package:google_sign_in|firebase_auth'), [
       'lib/features/access/google.dart',
     ]);
     // The way out of the gateway, without the owner's agreement.

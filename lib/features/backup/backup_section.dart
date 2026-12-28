@@ -138,8 +138,10 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
               onPressed: () => restoreBackup(context, ref, replaces: true),
               child: Text(t.restoreFile),
             ),
-            const SizedBox(height: 20),
-            const _AutoSection(),
+            if (ref.watch(driveAvailableProvider)) ...[
+              const SizedBox(height: 20),
+              const _AutoSection(),
+            ],
           ],
         ] else ...[
           _PasswordField(
@@ -415,7 +417,6 @@ Future<void> restoreBackup(
   final messenger = ScaffoldMessenger.of(context);
   final lock = ref.read(lockProvider.notifier);
   final putInPlace = ref.read(putInPlaceProvider);
-  // Without a readable database, the owner signs in again after the restore.
   final owner = canReadData ? ref.read(ownerRepositoryProvider) : null;
   final data = await ref.read(dataFileProvider)();
   final google = await owner?.google();
@@ -436,7 +437,7 @@ Future<void> restoreBackup(
       (_) => _RestoreSheet(
         explanation: [
           if (replaces) t.restoreReplaces,
-          canReadData ? t.restoreReopens : t.restoreSignIn,
+          t.restoreReopens,
         ].join(' '),
         prepare: (password) => prepareRestore(
           picked!,
@@ -450,12 +451,16 @@ Future<void> restoreBackup(
   } catch (_) {
     messenger.showSnackBar(SnackBar(content: Text(t.restoreFailed)));
   } finally {
-    if (picked != null) await cleanPickedFiles(picked.parent.parent);
+    if (picked != null) {
+      // Its only copy on iPhone, whatever its name.
+      if (Platform.isIOS && picked.existsSync()) picked.deleteSync();
+      await cleanPickedFiles(picked.parent.parent);
+    }
     await cleanBackupFiles(data.parent);
   }
 }
 
-/// Android gives the file before the app is visible again. A keyboard asked for
+/// The phone gives the file before the app is visible again. A keyboard asked for
 /// at that moment never shows.
 Future<void> _backInFront() async {
   final state = WidgetsBinding.instance.lifecycleState;

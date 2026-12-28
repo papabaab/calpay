@@ -7,17 +7,17 @@ import '../../app/widgets.dart';
 import '../../core/data/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../access/lock.dart';
-import '../access/setup.dart';
+import '../backup/auto.dart';
 import '../backup/backup_section.dart';
 import '../backup/erase.dart';
 import 'language.dart';
 
 /// Shown at the bottom, to know which build is on the phone. A test compares it
 /// with pubspec.yaml, so that it always follows.
-const appVersion = '0.1.0 (16)';
+const appVersion = '0.1.0 (18)';
 
-final _googleAccountProvider = FutureProvider.autoDispose(
-  (ref) => ref.watch(ownerRepositoryProvider).google(),
+final _googleAccountProvider = StreamProvider.autoDispose(
+  (ref) => ref.watch(ownerRepositoryProvider).watchGoogle(),
 );
 
 class SettingsPage extends ConsumerWidget {
@@ -26,7 +26,7 @@ class SettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
-    final email = ref.watch(_googleAccountProvider).value?.email;
+    final google = ref.watch(_googleAccountProvider).value;
     return SubPage(
       title: t.settings,
       settings: false,
@@ -59,18 +59,19 @@ class SettingsPage extends ConsumerWidget {
             ),
           ),
         ),
-        MergeSemantics(
-          child: _Row(
-            t.aiSetting,
-            Switch(
-              value: ref.watch(aiAgreedProvider).value ?? false,
-              // On goes through the notice, off is immediate.
-              onChanged: (on) => on
-                  ? context.push('/ai')
-                  : ref.read(ownerRepositoryProvider).setAi(false),
+        if (ref.watch(aiAvailableProvider))
+          MergeSemantics(
+            child: _Row(
+              t.aiSetting,
+              Switch(
+                value: ref.watch(aiAgreedProvider).value ?? false,
+                // On goes through the notice, off is immediate.
+                onChanged: (on) => on
+                    ? context.push('/ai')
+                    : ref.read(ownerRepositoryProvider).setAi(false),
+              ),
             ),
           ),
-        ),
         _Row(
           t.language,
           SizedBox(
@@ -86,13 +87,14 @@ class SettingsPage extends ConsumerWidget {
             ),
           ),
         ),
-        _Row(t.googleAccount, Text(email ?? t.googleConnected)),
+        if (google != null)
+          _Row(t.googleAccount, Text(google.email ?? t.googleConnected)),
         const SizedBox(height: 16),
-        TextButton(
-          onPressed: () =>
-              showSheet<void>(context, (_) => _SignOutSheet(email)),
-          child: Text(t.signOutKeepData, textAlign: TextAlign.center),
-        ),
+        if (google != null)
+          TextButton(
+            onPressed: () => _unlinkGoogle(context, ref),
+            child: Text(t.unlinkGoogle, textAlign: TextAlign.center),
+          ),
         const EraseButton(),
         const SizedBox(height: 16),
         Text(
@@ -135,70 +137,25 @@ class _Row extends StatelessWidget {
   );
 }
 
-class _SignOutSheet extends ConsumerStatefulWidget {
-  const _SignOutSheet(this.email);
-  final String? email;
-
-  @override
-  ConsumerState<_SignOutSheet> createState() => _SignOutSheetState();
-}
-
-class _SignOutSheetState extends ConsumerState<_SignOutSheet> {
-  // The answer can take seconds: the panel does not wait for it to open.
-  late final _online = ref.read(googleProvider).online();
-  bool _busy = false;
-  bool _failed = false;
-
-  Future<void> _signOut() async {
-    setState(() {
-      _busy = true;
-      _failed = false;
-    });
-    try {
-      // This panel goes away with the page.
-      await ref.read(setupProvider.notifier).signOut();
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _failed = true;
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = AppLocalizations.of(context);
-    return PopScope(
-      canPop: !_busy,
-      child: SheetBody(
-        title: t.signOutTitle,
-        actions: [
-          FilledButton(
-            onPressed: _busy ? null : _signOut,
-            child: Text(_busy ? t.signingOut : t.signOut),
-          ),
-          OutlinedButton(
-            onPressed: _busy ? null : () => Navigator.pop(context),
-            child: Text(t.staySignedIn),
-          ),
-        ],
-        children: [
-          Text(t.signOutBody),
-          if (widget.email case final email?) ...[
-            const SizedBox(height: 12),
-            Text(t.signOutSameAccount(email)),
-          ],
-          const SizedBox(height: 12),
-          FutureBuilder(
-            future: _online,
-            builder: (_, online) => online.data == false
-                ? ProblemText(t.signOutOffline)
-                : const SizedBox.shrink(),
-          ),
-          if (_failed) ProblemText(t.signOutFailed),
-        ],
-      ),
-    );
-  }
+Future<void> _unlinkGoogle(BuildContext context, WidgetRef ref) async {
+  final t = AppLocalizations.of(context);
+  final auto = ref.read(autoBackupProvider.notifier);
+  final sure = await showSheet<bool>(
+    context,
+    (context) => SheetBody(
+      title: t.unlinkGoogleTitle,
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(t.unlinkGoogle),
+        ),
+        OutlinedButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(t.cancel),
+        ),
+      ],
+      children: [Text(t.unlinkGoogleBody)],
+    ),
+  );
+  if (sure ?? false) await auto.forgetGoogle();
 }
