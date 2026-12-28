@@ -664,7 +664,12 @@ class _PickerState extends State<Picker> {
   Widget _closed(String value, TextStyle? style) => Semantics(
     button: true,
     label: widget.semanticLabel,
-    child: Text(value, style: style, overflow: TextOverflow.ellipsis),
+    child: Text(
+      value,
+      style: style,
+      maxLines: 2, // large text
+      overflow: TextOverflow.ellipsis,
+    ),
   );
 }
 

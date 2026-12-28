@@ -73,6 +73,54 @@ void main() {
     expect(await app.savedEntries(), 2);
   });
 
+  testWidgets('the type of purchase is saved as a note, and can be left out', (
+    tester,
+  ) async {
+    final app = await TestApp.start(tester, unlocked: false);
+    Future<void> type(String text) async {
+      await tester.showKeyboard(find.byType(TextField));
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await settle(tester);
+      expect(find.text('000'), findsNothing); // room for the keyboard
+      await tester.enterText(find.byType(TextField), text);
+    }
+
+    // Between the accounts and the categories.
+    final field = tester.getRect(find.byType(TextField));
+    expect(field.top, greaterThan(tester.getRect(find.text('Espèces')).bottom));
+    expect(field.bottom, lessThan(tester.getRect(find.text('Transport')).top));
+    expect(field.height, greaterThanOrEqualTo(48));
+
+    await tester.tap(find.text('5'));
+    await tester.tap(find.text('000'));
+    await type('  Pain et lait ');
+    await tester.tap(saveButton); // with the keyboard still open
+    tester.view.viewInsets = FakeViewPadding.zero;
+    await settle(tester);
+    expect(find.text('Pain et lait'), findsNothing); // ready for the next one
+    expect(tester.testTextInput.isVisible, isFalse);
+
+    // The amount can come after, once the keyboard is closed.
+    await type('Taxi');
+    tester.view.viewInsets = FakeViewPadding.zero;
+    await settle(tester);
+    await tester.tap(find.text('7'));
+    await tester.pump();
+    expect(tester.testTextInput.isVisible, isFalse);
+    await tester.tap(saveButton);
+    await settle(tester);
+
+    await tester.tap(find.text('9'));
+    await tester.pump();
+    await tester.tap(saveButton);
+    await settle(tester);
+    final saved = await app.run(() => app.db.select(app.db.entries).get());
+    expect(
+      {for (final e in saved) e.amount: e.note},
+      {5000: 'Pain et lait', 7: 'Taxi', 9: null},
+    );
+  });
+
   // 360 x 723: a Galaxy S21 without its status and navigation bars.
   for (final language in ['fr', 'en']) {
     testWidgets('quick add fits a common phone without scrolling: $language', (

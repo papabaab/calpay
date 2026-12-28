@@ -6,6 +6,7 @@ import '../../app/theme.dart';
 import '../../app/widgets.dart';
 import '../../core/data/providers.dart';
 import '../../l10n/app_localizations.dart';
+import '../access/lock.dart';
 import '../access/setup.dart';
 import '../backup/backup_section.dart';
 import '../backup/erase.dart';
@@ -13,7 +14,7 @@ import 'language.dart';
 
 /// Shown at the bottom, to know which build is on the phone. A test compares it
 /// with pubspec.yaml, so that it always follows.
-const appVersion = '0.1.0 (14)';
+const appVersion = '0.1.0 (16)';
 
 final _googleAccountProvider = FutureProvider.autoDispose(
   (ref) => ref.watch(ownerRepositoryProvider).google(),
@@ -33,7 +34,22 @@ class SettingsPage extends ConsumerWidget {
         const BackupSection(),
         const SizedBox(height: 24),
         RowLink(t.categories, onTap: () => context.push('/categories')),
-        _Row(t.lockSetting, Text(t.lockAfterOneMinute)),
+        _Row(
+          t.lockSetting,
+          SizedBox(
+            width: MediaQuery.textScalerOf(context).scale(180),
+            child: Picker(
+              semanticLabel: t.lockSetting,
+              items: [
+                for (final m in lockDelays)
+                  (id: '$m', name: m == 0 ? t.lockAtOnce : t.lockAfter(m)),
+              ],
+              selected: '${ref.watch(lockDelayProvider)}',
+              onPick: (m) =>
+                  ref.read(lockDelayProvider.notifier).pick(int.parse(m)),
+            ),
+          ),
+        ),
         MergeSemantics(
           child: _Row(
             t.budgetAlerts,

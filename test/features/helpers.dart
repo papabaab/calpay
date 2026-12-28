@@ -10,6 +10,8 @@ import 'package:calpay/core/data/starter_data.dart';
 import 'package:calpay/core/db/database.dart';
 import 'package:calpay/features/access/lock.dart';
 import 'package:calpay/features/access/setup.dart';
+import 'package:calpay/features/backup/auto.dart';
+import 'package:calpay/features/backup/drive.dart';
 import 'package:calpay/features/backup/backup_section.dart';
 import 'package:calpay/features/plan/reminders.dart';
 import 'package:calpay/features/receipts/photo.dart';
@@ -69,6 +71,7 @@ class TestApp {
   int askedGoogle = 0;
   int leftGoogle = 0;
   bool online = true;
+  void Function() onOnline = () {};
 
   /// The app hides them at first: most tests read them.
   bool amountsShown = true;
@@ -80,6 +83,13 @@ class TestApp {
   List<Reminder> reminders = [];
   int askedToRemind = 0;
   bool mayRemind = true;
+
+  /// How Google Drive answers. Not expected unless a test says so.
+  Drive drive = (
+    allow: (_) async => throw StateError('not expected'),
+    send: (_, _, _) async => throw StateError('not expected'),
+    discard: (_, _) async => throw StateError('not expected'),
+  );
 
   /// What was sent to the AI, and what it answers: a text, or a problem.
   final sentToAi = <AiRequest>[];
@@ -152,6 +162,7 @@ class TestApp {
     await tester.pumpWidget(const SizedBox());
     final step = await run(() => OwnerRepository(db).nextStep());
     final language = await tester.runAsync(OwnerRepository(db).language);
+    final lockDelay = await tester.runAsync(OwnerRepository(db).lockDelay);
     await tester.pumpWidget(
       ProviderScope(
         retry: (_, _) => null,
@@ -161,6 +172,7 @@ class TestApp {
             amountsShownProvider.overrideWithBuild((_, _) => true),
           setupAtStartProvider.overrideWithValue(step),
           languageAtStartProvider.overrideWithValue(language),
+          lockDelayAtStartProvider.overrideWithValue(lockDelay),
           googleProvider.overrideWithValue((
             ask: () async {
               askedGoogle++;
@@ -171,8 +183,12 @@ class TestApp {
               leftGoogle++;
               return leaveGoogle();
             },
-            online: () async => online,
+            online: () async {
+              onOnline();
+              return online;
+            },
           )),
+          driveProvider.overrideWith((_) => drive),
           remindersProvider.overrideWithValue((
             replace: (all, _) async => reminders = all,
             ask: () async {
@@ -209,6 +225,7 @@ class TestApp {
   Future<void> leaveFor(
     Duration time, {
     Future<void> Function()? beforeReturn,
+    bool settled = true,
   }) async {
     const away = [
       AppLifecycleState.inactive,
@@ -223,7 +240,7 @@ class TestApp {
     for (final s in [...away.reversed.skip(1), AppLifecycleState.resumed]) {
       tester.binding.handleAppLifecycleStateChanged(s);
     }
-    await settle(tester);
+    if (settled) await settle(tester);
   }
 }
 

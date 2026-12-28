@@ -61,8 +61,9 @@ void main() {
   });
 
   // Together with the content of these files, this is what guarantees that no
-  // amount, account or note leaves the phone unseen.
-  test('only the sign-in and the AI gateway talk to Google', () {
+  // amount, account or note leaves the phone unseen. The Drive only gets a file
+  // already locked with the owner's password.
+  test('only the sign-in, the AI gateway and the Drive talk to Google', () {
     List<String> users(String pattern) => [
       for (final f in _dart('lib'))
         if (RegExp(pattern).hasMatch(f.readAsStringSync())) f.path,
@@ -71,6 +72,7 @@ void main() {
       'lib/core/ai/gateway.dart',
       'lib/core/firebase.dart',
       'lib/features/access/google.dart',
+      'lib/features/backup/drive.dart',
     ]);
     expect(users('package:firebase_(ai|app_check)'), [
       'lib/core/ai/gateway.dart',

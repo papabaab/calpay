@@ -859,6 +859,31 @@ Most scenarios were run on the emulator or by tests, with invented data. On the 
 - **Tried on the emulator** over the existing trial data: the eye, the headers, two moves, and the order after a restart. Then the signed number 14, installed over 13 there.
 - **Installed on the owner's phone** the same day, number 14 over 13, after the owner's backup of 11:30 was copied to the computer (same SHA-256). It opened without a crash. What it shows once unlocked is for the owner to check.
 
+## Note in quick add, asked by the owner on 28 December 2026
+
+- An optional field, "Type of purchase", between the accounts and the categories. It is saved as the note of the entry, so it is the title of its line in the list.
+- While it is typed in, the phone's keyboard takes the place of the keypad. Save stays on screen.
+- To keep the page on one screen (360 x 723, the starter categories), the amount is a little smaller and "New expense" is on the line below it, where the confirmation also comes. No button got smaller.
+- Tested in `lock_test.dart` and tried on the emulator, on a screen of 360 points.
+
+## Lock delay, asked by the owner on 28 December 2026
+
+- Settings, "Lock": at once, after 1, 5, 15 or 30 minutes away. One minute until another is picked, as before. Closing the app always locks it.
+- "Never" is not offered. A saved value that is not in the list counts as one minute.
+- Android can ask for the PIN on a screen of its own, which hides Calpay. That is not time away, or "at once" would lock the app again right after each unlock.
+- Tested in `settings_test.dart` and tried on the emulator. Version 15, with the note in quick add, is on the owner's phone since 28 December 2026.
+
+## Automatic backup to Google Drive, asked by the owner on 28 December 2026
+
+- Settings, under "Backup": never, every day, every week or every month. How it works is in [section 6.6](architecture.md#66-backup-and-restore).
+- The Google Drive API is turned on in the project calpaix, with the owner's agreement. The consent screen was already in production. Google counts this access as not sensitive, and this use is free.
+- No new package: the requests are made with Dart itself. `google_sign_in_platform_interface`, already used by the sign-in, is now named in `pubspec.yaml`, to say which account's Drive is meant.
+- Tested with a stand-in for Google Drive (`drive_test.dart`), real encrypted backups (`auto_backup_test.dart`) and on screen (`settings_test.dart`).
+- On the emulator, checked: the setting, the panel, two different passwords refused, and what is said when Google gives no access.
+- Version 16 is on the owner's phone since 28 December 2026.
+- With the real Google Drive, on the owner's phone the same day: Google's agreement was given and the first backup arrived in the "Calpay" folder.
+- **Not yet seen for real:** a second backup leaving on its own when due, old ones going to the bin, and a restore of a file picked in Google Drive. The first two are covered by tests.
+
 ---
 
 # Not in version 1

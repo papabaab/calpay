@@ -31,13 +31,32 @@ Future<UnlockResult> askPhoneToUnlock(AppLocalizations t) async {
 /// Replaced in tests, which have no fingerprint.
 final phoneUnlockProvider = Provider((_) => askPhoneToUnlock);
 
-/// True while locked. The app starts locked, and locks again after one minute
-/// out of sight (architecture 8.2).
+/// Minutes out of sight before the app locks. "Never" is left out on purpose.
+const lockDelays = [0, 1, 5, 15, 30];
+
+/// Read with the database, so that it already counts for the first time away.
+final lockDelayAtStartProvider = Provider<int?>((_) => null);
+
+final lockDelayProvider = NotifierProvider<LockDelay, int>(LockDelay.new);
+
+class LockDelay extends Notifier<int> {
+  @override
+  int build() {
+    final saved = ref.watch(lockDelayAtStartProvider);
+    return lockDelays.contains(saved) ? saved! : 1;
+  }
+
+  Future<void> pick(int minutes) async {
+    await ref.read(ownerRepositoryProvider).setLockDelay(minutes);
+    state = minutes;
+  }
+}
+
+/// True while locked. The app starts locked, and locks again after some time
+/// out of sight, chosen in Settings (architecture 8.2).
 final lockProvider = NotifierProvider<Lock, bool>(Lock.new);
 
 class Lock extends Notifier<bool> {
-  static const _limit = Duration(minutes: 1);
-
   DateTime? _hiddenAt;
   bool _picking = false;
 
@@ -63,7 +82,8 @@ class Lock extends Notifier<bool> {
     if (since == null) return;
     final away = ref.read(clockProvider)().difference(since);
     // Negative: the phone's clock was changed, so the time away is unknown.
-    if (away >= _limit || away.isNegative) state = true;
+    final limit = Duration(minutes: ref.read(lockDelayProvider));
+    if (away >= limit || away.isNegative) state = true;
   }
 
   /// Time spent in a file or photo picker opened by Calpay does not count as
@@ -79,7 +99,11 @@ class Lock extends Notifier<bool> {
 
   Future<UnlockResult> unlock(AppLocalizations t) async {
     final result = await ref.read(phoneUnlockProvider)(t);
-    if (result == UnlockResult.unlocked) state = false;
+    if (result == UnlockResult.unlocked) {
+      // Android's PIN screen hides Calpay: not time away.
+      _hiddenAt = null;
+      state = false;
+    }
     return result;
   }
 

@@ -23,6 +23,7 @@ class QuickAddPage extends ConsumerStatefulWidget {
 class _QuickAddPageState extends ConsumerState<QuickAddPage> {
   static const _maxDigits = 9;
 
+  final _note = TextEditingController();
   String _digits = '';
   String? _accountId; // null: the last used one
   String? _categoryId;
@@ -33,7 +34,15 @@ class _QuickAddPageState extends ConsumerState<QuickAddPage> {
 
   int get _amount => int.tryParse(_digits) ?? 0;
 
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
   void _type(String key) {
+    // Its keyboard was closed: it must not come back over the keypad.
+    FocusManager.instance.primaryFocus?.unfocus();
     final next = (_digits + key).replaceFirst(RegExp('^0+'), '');
     if (next.length > _maxDigits) return;
     HapticFeedback.selectionClick();
@@ -65,6 +74,7 @@ class _QuickAddPageState extends ConsumerState<QuickAddPage> {
               amount: _amount,
               occurredOn: Day.of(ref.read(clockProvider)()),
               splits: [(categoryId: _categoryId, amount: _amount)],
+              note: _note.text,
             ),
           );
     } catch (_) {
@@ -79,6 +89,8 @@ class _QuickAddPageState extends ConsumerState<QuickAddPage> {
     // would record the expense twice.
     if (!mounted) return;
     final amount = formatFcfa(_amount, t.localeName);
+    _note.clear();
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       _message = (text: t.savedAs(amount, categoryName), failed: false);
       _digits = '';
@@ -101,13 +113,15 @@ class _QuickAddPageState extends ConsumerState<QuickAddPage> {
     // Below this height (landscape, split screen) a fixed keypad would leave no
     // room for the rest, so it scrolls with it.
     final fixedKeypad = MediaQuery.heightOf(context) >= 600;
+    // The phone's keyboard takes the place of the keypad while a note is typed.
+    final typingNote = MediaQuery.viewInsetsOf(context).bottom > 0;
 
     return Scaffold(
       body: SafeArea(
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
               child: Row(
                 children: [
                   Expanded(
@@ -142,14 +156,10 @@ class _QuickAddPageState extends ConsumerState<QuickAddPage> {
                         children: [
                           Expanded(
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              padding: const EdgeInsets.symmetric(vertical: 2),
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  if (_message case final m?)
-                                    _Message(m.text, failed: m.failed)
-                                  else
-                                    Text(t.newExpense, style: text.bodySmall),
                                   FittedBox(
                                     fit: BoxFit.scaleDown,
                                     child: Semantics(
@@ -158,6 +168,7 @@ class _QuickAddPageState extends ConsumerState<QuickAddPage> {
                                         formatNumber(_amount, t.localeName),
                                         key: const Key('amount'),
                                         style: text.displayLarge?.copyWith(
+                                          fontSize: 52,
                                           color: _amount == 0
                                               ? AppColors.muted
                                               : AppColors.ink,
@@ -165,10 +176,14 @@ class _QuickAddPageState extends ConsumerState<QuickAddPage> {
                                       ),
                                     ),
                                   ),
-                                  Text(
-                                    t.amountCaption(t.today),
-                                    style: text.bodySmall,
-                                  ),
+                                  if (_message case final m?)
+                                    _Message(m.text, failed: m.failed)
+                                  else
+                                    Text(
+                                      t.amountCaption(t.today),
+                                      style: text.bodySmall,
+                                      textAlign: TextAlign.center,
+                                    ),
                                 ],
                               ),
                             ),
@@ -182,7 +197,28 @@ class _QuickAddPageState extends ConsumerState<QuickAddPage> {
                               selected: account,
                               onPick: (id) => setState(() => _accountId = id),
                             ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 8),
+                          Semantics(
+                            label: t.purchaseNote,
+                            child: TextField(
+                              controller: _note,
+                              textCapitalization: TextCapitalization.sentences,
+                              textInputAction: TextInputAction.done,
+                              decoration: InputDecoration(
+                                isDense: true,
+                                // Already said by the label.
+                                hint: ExcludeSemantics(
+                                  child: Text(
+                                    t.purchaseNote,
+                                    style: const TextStyle(
+                                      color: AppColors.muted,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
                           _CategoryPicker(
                             categories: categories,
                             selected: _categoryId,
@@ -190,7 +226,7 @@ class _QuickAddPageState extends ConsumerState<QuickAddPage> {
                               () => _categoryId = id == _categoryId ? null : id,
                             ),
                           ),
-                          if (!fixedKeypad) ...[
+                          if (!fixedKeypad && !typingNote) ...[
                             const SizedBox(height: 8),
                             keypad,
                           ],
@@ -203,13 +239,13 @@ class _QuickAddPageState extends ConsumerState<QuickAddPage> {
             ),
             // Save and the keypad stay on screen: a long list of categories
             // scrolls above them.
-            if (fixedKeypad)
+            if (fixedKeypad && !typingNote)
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
                 child: keypad,
               ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              padding: const EdgeInsets.fromLTRB(20, 6, 20, 12),
               child: FilledButton(
                 onPressed: _amount == 0 || account == null || _saving
                     ? null

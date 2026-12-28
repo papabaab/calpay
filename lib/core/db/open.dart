@@ -15,6 +15,10 @@ const keyStorage = FlutterSecureStorage(
 
 const databaseKeyName = 'database_key';
 
+/// The automatic backup of this phone, with its password. Never in the
+/// database: a backup would then hold the password that opens it.
+const autoBackupName = 'auto_backup';
+
 /// The database exists but cannot be opened with the key this phone gives us.
 /// Nothing has been changed. A new key is never created in its place.
 class DatabaseKeyLost implements Exception {
@@ -89,6 +93,7 @@ Future<void> eraseDatabase(File file) async {
     final f = File(path);
     if (await f.exists()) await f.delete();
   }
+  await keyStorage.delete(key: autoBackupName);
   await keyStorage.delete(key: databaseKeyName);
 }
 

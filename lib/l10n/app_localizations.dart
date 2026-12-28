@@ -128,12 +128,6 @@ abstract class AppLocalizations {
   /// **'Ajouter une écriture'**
   String get addEntry;
 
-  /// No description provided for @newExpense.
-  ///
-  /// In fr, this message translates to:
-  /// **'Nouvelle dépense'**
-  String get newExpense;
-
   /// No description provided for @today.
   ///
   /// In fr, this message translates to:
@@ -143,7 +137,7 @@ abstract class AppLocalizations {
   /// No description provided for @amountCaption.
   ///
   /// In fr, this message translates to:
-  /// **'FCFA, {day}'**
+  /// **'Nouvelle dépense en FCFA, {day}'**
   String amountCaption(String day);
 
   /// No description provided for @paidWith.
@@ -656,6 +650,12 @@ abstract class AppLocalizations {
   /// **'Commerce, facultatif'**
   String get merchant;
 
+  /// No description provided for @purchaseNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'Type d’achat, facultatif'**
+  String get purchaseNote;
+
   /// No description provided for @note.
   ///
   /// In fr, this message translates to:
@@ -1136,6 +1136,96 @@ abstract class AppLocalizations {
   /// **'Sauvegarde enregistrée.'**
   String get backupSaved;
 
+  /// No description provided for @autoBackup.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sauvegarde automatique sur Google Drive'**
+  String get autoBackup;
+
+  /// No description provided for @autoBackupOff.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jamais'**
+  String get autoBackupOff;
+
+  /// No description provided for @everyDay.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chaque jour'**
+  String get everyDay;
+
+  /// No description provided for @everyWeek.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chaque semaine'**
+  String get everyWeek;
+
+  /// No description provided for @everyMonth.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chaque mois'**
+  String get everyMonth;
+
+  /// No description provided for @autoBackupSending.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoi vers Google Drive…'**
+  String get autoBackupSending;
+
+  /// No description provided for @autoBackupLast.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dernier envoi : {day}.'**
+  String autoBackupLast(String day);
+
+  /// No description provided for @autoBackupTurnOn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Activer et envoyer'**
+  String get autoBackupTurnOn;
+
+  /// No description provided for @autoBackupHow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Calpay envoie une sauvegarde dans votre Google Drive, quand vous ouvrez l’app et qu’il y a Internet. Google va vous demander votre accord : Calpay ne voit que ses propres fichiers. Les {count} dernières sont gardées, les plus anciennes vont à la corbeille.'**
+  String autoBackupHow(int count);
+
+  /// No description provided for @autoBackupPassword.
+  ///
+  /// In fr, this message translates to:
+  /// **'Calpay garde ce mot de passe chiffré sur ce téléphone. Retenez-le aussi : sans lui, un autre téléphone ne pourra pas ouvrir vos sauvegardes.'**
+  String get autoBackupPassword;
+
+  /// No description provided for @autoBackupLate.
+  ///
+  /// In fr, this message translates to:
+  /// **'La sauvegarde automatique ne passe plus. Dernier envoi : {day}.'**
+  String autoBackupLate(String day);
+
+  /// No description provided for @driveOffline.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas d’accès à Internet. La sauvegarde n’est pas partie.'**
+  String get driveOffline;
+
+  /// No description provided for @driveNotAllowed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Google n’a pas donné accès à votre Drive. La sauvegarde n’est pas partie.'**
+  String get driveNotAllowed;
+
+  /// No description provided for @driveFull.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre Google Drive est plein. La sauvegarde n’est pas partie.'**
+  String get driveFull;
+
+  /// No description provided for @driveFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'La sauvegarde n’est pas partie. Réessayez plus tard.'**
+  String get driveFailed;
+
   /// No description provided for @backupFailed.
   ///
   /// In fr, this message translates to:
@@ -1262,11 +1352,17 @@ abstract class AppLocalizations {
   /// **'Verrouillage'**
   String get lockSetting;
 
-  /// No description provided for @lockAfterOneMinute.
+  /// No description provided for @lockAtOnce.
   ///
   /// In fr, this message translates to:
-  /// **'Après 1 minute'**
-  String get lockAfterOneMinute;
+  /// **'Immédiatement'**
+  String get lockAtOnce;
+
+  /// No description provided for @lockAfter.
+  ///
+  /// In fr, this message translates to:
+  /// **'Après {minutes} min'**
+  String lockAfter(int minutes);
 
   /// No description provided for @language.
   ///

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
 
 import '../../core/data/owner_repository.dart' show GoogleAccount;
 import '../../core/firebase.dart';
@@ -84,3 +85,30 @@ Future<GoogleAccount> _ask() async {
     throw SignInProblem.failed;
   }
 }
+
+/// Only the files that Calpay makes itself, never the rest of the Drive.
+const _driveScope = 'https://www.googleapis.com/auth/drive.file';
+
+/// What opens the Drive of [email], or null when its owner has not agreed.
+/// Google's own screen only shows when [ask] is true.
+///
+/// The account is named: with several on the phone, Google would choose.
+Future<String?> driveToken(String? email, {required bool ask}) async {
+  if (email == null) return null;
+  final given = await GoogleSignInPlatform.instance
+      .clientAuthorizationTokensForScopes(
+        ClientAuthorizationTokensForScopesParameters(
+          request: AuthorizationRequestDetails(
+            scopes: const [_driveScope],
+            userId: null,
+            email: email,
+            promptIfUnauthorized: ask,
+          ),
+        ),
+      );
+  return given?.accessToken;
+}
+
+/// Google keeps a token on the phone even once it no longer works.
+Future<void> forgetDriveToken(String token) => GoogleSignInPlatform.instance
+    .clearAuthorizationToken(ClearAuthorizationTokenParams(accessToken: token));

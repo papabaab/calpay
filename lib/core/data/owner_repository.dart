@@ -18,6 +18,7 @@ class OwnerRepository {
   static const _emailKey = 'google_email';
   static const _signedOutKey = 'signed_out';
   static const _languageKey = 'language';
+  static const _lockKey = 'lock_minutes';
   static const _askedKey = 'reminders_asked';
   static const _aiKey = 'ai_agreed';
 
@@ -65,6 +66,10 @@ class OwnerRepository {
   /// Null: the phone's language.
   Future<String?> language() => _get(_languageKey);
   Future<void> setLanguage(String code) => _set(_languageKey, code);
+
+  /// Minutes out of sight before the app locks. Null: never chosen.
+  Future<int?> lockDelay() async => int.tryParse(await _get(_lockKey) ?? '');
+  Future<void> setLockDelay(int minutes) => _set(_lockKey, '$minutes');
 
   /// True the first time only: Android's question about notifications is asked
   /// once.

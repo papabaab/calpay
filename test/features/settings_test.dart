@@ -123,10 +123,20 @@ void main() {
     tester,
   ) async {
     final app = await settings(tester);
+    // Overdue, but nothing may leave once signed out.
+    FlutterSecureStorage.setMockInitialValues({
+      'auto_backup':
+          '{"every":1,"last":"2026-12-01","sent":[],"password":"secret"}',
+    });
+    var online = 0;
+    app
+      ..dataFile = File('nowhere/calpay.db')
+      ..onOnline = () => online++;
     await tap(tester, signOutLink);
     await tap(tester, signOut);
     app.google = other;
     await tap(tester, signIn);
+    online = 0;
     expect(find.textContaining('un autre compte Google'), findsOneWidget);
     expect(find.textContaining('owner@example.com'), findsNothing);
     expect(app.leftGoogle, 2); // the refused account does not stay
@@ -141,6 +151,7 @@ void main() {
     await tap(tester, find.text('Sauvegarder puis effacer'));
     expect(backUp, findsOneWidget);
     expect(eraseAll, findsOneWidget);
+    expect(online, 0); // the first thing a sending asks
     // It would give the data to the old account again.
     expect(find.text('Restaurer un fichier'), findsNothing);
 
@@ -171,6 +182,116 @@ void main() {
     expect(locked, findsOneWidget);
   });
 
+  testWidgets('automatic backup: Google asks, and a problem is told', (
+    tester,
+  ) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final app = await settings(tester);
+    var asked = 0;
+    app.drive = (
+      allow: (email) async {
+        asked++;
+        expect(email, 'owner@example.com');
+        // Google's screen hides Calpay, for longer than the lock allows.
+        await app.leaveFor(const Duration(minutes: 5), settled: false);
+        return false;
+      },
+      send: app.drive.send,
+      discard: app.drive.discard,
+    );
+    Future<void> choose(String what) async {
+      await tap(tester, find.text('Jamais'));
+      await tap(tester, find.text(what));
+    }
+
+    // Given up: the menu says what is true.
+    await choose('Chaque jour');
+    await tap(tester, find.text('Annuler'));
+    expect(find.text('Jamais'), findsOneWidget);
+
+    await choose('Chaque semaine');
+    final send = find.widgetWithText(FilledButton, 'Activer et envoyer');
+    await tester.enterText(find.byType(TextField).first, 'motdepasse 2026');
+    await tester.enterText(find.byType(TextField).last, 'motdepasse 2027');
+    await settle(tester);
+    expect(tester.widget<FilledButton>(send).onPressed, isNull);
+    await tester.enterText(find.byType(TextField).last, 'motdepasse 2026');
+    await settle(tester);
+    await tap(tester, send);
+    expect(asked, 1);
+    await settle(tester);
+    expect(find.textContaining('n’a pas donné accès'), findsOneWidget);
+    expect(locked, findsNothing);
+  });
+
+  testWidgets('automatic backup late: the first page says so', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({
+      'auto_backup':
+          '{"every":7,"last":"2026-12-01","sent":["a"],"password":"secret"}',
+    });
+    final app = await TestApp.start(tester);
+    app.online = false;
+    expect(find.textContaining('ne passe plus'), findsOneWidget);
+    await tap(tester, find.byIcon(Icons.tune_rounded));
+    expect(find.text('Chaque semaine'), findsOneWidget);
+    await tap(tester, find.text('Réessayer'));
+    expect(find.textContaining('Pas d’accès à Internet'), findsOneWidget);
+    await tap(tester, find.text('Chaque semaine'));
+    await tap(tester, find.text('Jamais'));
+    expect(find.textContaining('Dernier envoi'), findsNothing);
+    expect(await keyStorage.read(key: autoBackupName), isNull);
+  });
+
+  testWidgets('the time before the lock can be chosen, and is kept', (
+    tester,
+  ) async {
+    final app = await settings(tester);
+    Future<void> unlock() async {
+      await tap(tester, locked);
+      await tap(tester, find.byIcon(Icons.tune_rounded));
+    }
+
+    await tap(tester, find.text('Après 1 min')); // as before the choice
+    expect(find.text('Après 30 min'), findsOneWidget);
+    await tap(tester, find.text('Après 5 min'));
+    await app.leaveFor(const Duration(minutes: 4, seconds: 59));
+    expect(locked, findsNothing);
+    await app.leaveFor(const Duration(minutes: 5));
+    expect(locked, findsOneWidget);
+
+    // Kept once the app is closed, which still locks it.
+    await app.open();
+    expect(locked, findsOneWidget);
+    await unlock();
+    expect(find.text('Après 5 min'), findsOneWidget);
+    await app.leaveFor(const Duration(minutes: 4));
+    expect(locked, findsNothing);
+    await app.leaveFor(const Duration(hours: -1)); // the clock was changed
+    expect(locked, findsOneWidget);
+
+    await unlock();
+    await tap(tester, find.text('Après 5 min'));
+    await tap(tester, find.text('Immédiatement'));
+    await app.leaveFor(Duration.zero);
+    expect(locked, findsOneWidget);
+
+    // Android asks for the PIN on a screen of its own, which hides Calpay. The
+    // answer can come before Calpay is back in sight.
+    await app.leaveFor(
+      Duration.zero,
+      beforeReturn: () => ProviderScope.containerOf(tester.element(locked))
+          .read(lockProvider.notifier)
+          .unlock(lookupAppLocalizations(const Locale('fr'))),
+    );
+    expect(locked, findsNothing);
+
+    // A value that Calpay does not offer never leaves it open.
+    await app.run(() => OwnerRepository(app.db).setLockDelay(99999));
+    await app.open();
+    await unlock();
+    expect(find.text('Après 1 min'), findsOneWidget);
+  });
+
   testWidgets('the language can be chosen, and is kept', (tester) async {
     final app = await settings(tester);
     await tap(tester, find.text('English'));
@@ -193,6 +314,9 @@ void main() {
         size: const Size(320, 568),
       );
       final t = lookupAppLocalizations(Locale(language));
+      await tap(tester, find.text(t.autoBackupOff));
+      await tap(tester, find.text(t.everyMonth));
+      await tap(tester, find.text(t.cancel));
       await tap(tester, find.text(t.eraseAll));
       await tap(tester, find.text(t.keepData));
       app.online = false;

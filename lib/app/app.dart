@@ -17,6 +17,7 @@ import '../l10n/app_localizations.dart';
 import '../features/access/google.dart';
 import '../features/access/lock.dart';
 import '../features/access/setup.dart';
+import '../features/backup/auto.dart';
 import '../features/backup/backup.dart';
 import '../features/backup/backup_section.dart';
 import '../features/backup/erase.dart';
@@ -35,6 +36,7 @@ Future<AppDatabase> openPhoneDatabase() async {
   final file = await phoneDataFile();
   // Left behind if the app was stopped during a backup or a restore.
   await cleanBackupFiles(file.parent);
+  await cleanAutoBackup(file);
   await cleanPickedFiles(await getTemporaryDirectory());
   final locale = basicLocaleListResolution(
     PlatformDispatcher.instance.locales,
@@ -50,7 +52,12 @@ Future<AppDatabase> openPhoneDatabase() async {
   );
 }
 
-typedef _Opened = ({AppDatabase db, SetupStep step, String? language});
+typedef _Opened = ({
+  AppDatabase db,
+  SetupStep step,
+  String? language,
+  int? lockDelay,
+});
 
 /// Opens the database, then shows the app, or explains why it cannot.
 class AppStart extends StatefulWidget {
@@ -86,6 +93,7 @@ class _AppStartState extends State<AppStart> {
       db: db,
       step: await owner.nextStep(),
       language: await owner.language(),
+      lockDelay: await owner.lockDelay(),
     );
   })..ignore();
 
@@ -153,7 +161,8 @@ class _AppStartState extends State<AppStart> {
   );
 
   Widget _screen(AsyncSnapshot<_Opened> snapshot) {
-    if (snapshot.data case (:final db, :final step, :final language)?) {
+    if (snapshot.data
+        case (:final db, :final step, :final language, :final lockDelay)?) {
       return ProviderScope(
         key: ObjectKey(db),
         retry: (_, _) => null,
@@ -161,6 +170,7 @@ class _AppStartState extends State<AppStart> {
           databaseProvider.overrideWithValue(db),
           setupAtStartProvider.overrideWithValue(step),
           languageAtStartProvider.overrideWithValue(language),
+          lockDelayAtStartProvider.overrideWithValue(lockDelay),
           googleProvider.overrideWithValue(widget.google),
           remindersProvider.overrideWithValue(widget.reminders),
           dataFileProvider.overrideWithValue(widget.file),
@@ -217,6 +227,7 @@ class _CalpayAppState extends ConsumerState<CalpayApp> {
         ref.invalidate(todayProvider);
         unawaited(_createDue());
         unawaited(ref.read(receiptQueueProvider.notifier).run());
+        unawaited(ref.read(autoBackupProvider.notifier).run());
       } else {
         // Once the open pages are gone: they would read the figures of the new
         // day although the app is locked.
@@ -254,6 +265,10 @@ class _CalpayAppState extends ConsumerState<CalpayApp> {
         unawaited(_createDue());
         unawaited(_tellBudgets());
         unawaited(_handleReceipts());
+        // Also unlocked while signed out, to change the account: nothing leaves.
+        if (_gate.value == Gate.open) {
+          unawaited(ref.read(autoBackupProvider.notifier).run());
+        }
       }
     });
     ref.listenManual(setupProvider, (_, _) => _gate.value = _readGate());

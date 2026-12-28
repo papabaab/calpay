@@ -9,10 +9,13 @@ import 'package:go_router/go_router.dart';
 import '../../app/theme.dart';
 import '../../app/widgets.dart';
 import '../../core/data/providers.dart';
+import '../../core/money/format.dart';
 import '../../core/money/period.dart';
 import '../../l10n/app_localizations.dart';
 import '../access/lock.dart';
+import 'auto.dart';
 import 'backup.dart';
+import 'drive.dart';
 
 /// Both come from the app start, which owns the database.
 final dataFileProvider = Provider<Future<File> Function()>(
@@ -135,6 +138,8 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
               onPressed: () => restoreBackup(context, ref, replaces: true),
               child: Text(t.restoreFile),
             ),
+            const SizedBox(height: 20),
+            const _AutoSection(),
           ],
         ] else ...[
           _PasswordField(
@@ -174,6 +179,177 @@ class _BackupSectionState extends ConsumerState<BackupSection> {
   }
 }
 
+/// Backups that go to the owner's Google Drive on their own.
+class _AutoSection extends ConsumerStatefulWidget {
+  const _AutoSection();
+
+  @override
+  ConsumerState<_AutoSection> createState() => _AutoSectionState();
+}
+
+class _AutoSectionState extends ConsumerState<_AutoSection> {
+  /// The menu shows what was touched, even when nothing came of it: a new one
+  /// shows what is true.
+  int _tries = 0;
+
+  Future<void> _pick(int every, {required bool on}) async {
+    final auto = ref.read(autoBackupProvider.notifier);
+    if (every == 0) return auto.turnOff();
+    if (on) return auto.setEvery(every);
+    await showSheet<void>(context, (_) => _AutoSheet(every));
+    if (mounted) setState(() => _tries++);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final auto = ref.watch(autoBackupProvider).value;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ExcludeSemantics(child: Text(t.autoBackup)),
+        const SizedBox(height: 8),
+        Picker(
+          key: ValueKey(_tries),
+          semanticLabel: t.autoBackup,
+          items: [
+            for (final days in [0, ...backupEvery])
+              (
+                id: '$days',
+                name: switch (days) {
+                  0 => t.autoBackupOff,
+                  1 => t.everyDay,
+                  7 => t.everyWeek,
+                  _ => t.everyMonth,
+                },
+              ),
+          ],
+          selected: '${auto?.every ?? 0}',
+          onPick: (id) => _pick(int.parse(id), on: auto != null),
+        ),
+        if (auto != null) ...[
+          const SizedBox(height: 8),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              auto.sending
+                  ? t.autoBackupSending
+                  : t.autoBackupLast(formatDay(auto.last, t.localeName)),
+            ),
+          ),
+          if (auto.problem case final p? when !auto.sending) ...[
+            const SizedBox(height: 8),
+            ProblemText(driveProblemText(p, t)),
+            OutlinedButton(
+              onPressed: () =>
+                  ref.read(autoBackupProvider.notifier).run(retry: true),
+              child: Text(t.retry),
+            ),
+          ],
+        ],
+      ],
+    );
+  }
+}
+
+String driveProblemText(DriveProblem problem, AppLocalizations t) =>
+    switch (problem) {
+      DriveProblem.offline => t.driveOffline,
+      DriveProblem.notAllowed => t.driveNotAllowed,
+      DriveProblem.full => t.driveFull,
+      DriveProblem.failed => t.driveFailed,
+    };
+
+/// Asks for the password, then for Google's agreement, and sends a first
+/// backup.
+class _AutoSheet extends ConsumerStatefulWidget {
+  const _AutoSheet(this.every);
+  final int every;
+
+  @override
+  ConsumerState<_AutoSheet> createState() => _AutoSheetState();
+}
+
+class _AutoSheetState extends ConsumerState<_AutoSheet> {
+  final _first = TextEditingController();
+  final _second = TextEditingController();
+  bool _busy = false;
+  String? _problem;
+
+  @override
+  void dispose() {
+    _first.dispose();
+    _second.dispose();
+    super.dispose();
+  }
+
+  Future<void> _turnOn() async {
+    final t = AppLocalizations.of(context);
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _busy = true;
+      _problem = null;
+    });
+    try {
+      await ref
+          .read(autoBackupProvider.notifier)
+          .turnOn(widget.every, _first.text);
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _problem = driveProblemText(
+          e is DriveProblem ? e : DriveProblem.failed,
+          t,
+        );
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final long = _first.text.length >= minPasswordLength;
+    final ready = long && _first.text == _second.text;
+    return PopScope(
+      canPop: !_busy,
+      child: SheetBody(
+        title: t.autoBackup,
+        actions: [
+          FilledButton(
+            onPressed: ready && !_busy ? _turnOn : null,
+            child: Text(_busy ? t.autoBackupSending : t.autoBackupTurnOn),
+          ),
+          TextButton(
+            onPressed: _busy ? null : () => Navigator.pop(context),
+            child: Text(t.cancel),
+          ),
+        ],
+        children: [
+          Text(t.autoBackupHow(backupsKept)),
+          const SizedBox(height: 14),
+          _PasswordField(
+            t.backupPassword(minPasswordLength),
+            _first,
+            enabled: !_busy,
+            onChanged: () => setState(() {}),
+          ),
+          _PasswordField(
+            t.backupPasswordAgain,
+            _second,
+            enabled: !_busy,
+            onChanged: () => setState(() {}),
+          ),
+          Text(long && !ready ? t.passwordsDiffer : t.autoBackupPassword),
+          const SizedBox(height: 14),
+          if (_problem case final p?) ProblemText(p),
+        ],
+      ),
+    );
+  }
+}
+
 String lastBackupText(Day? last, Day today, AppLocalizations t) {
   if (last == null) return t.backupNever;
   final days = today.utc.difference(last.utc).inDays;
@@ -192,7 +368,10 @@ class BackupReminder extends ConsumerWidget {
     final today = ref.watch(todayProvider);
     final dates = ref.watch(backupDatesProvider).value;
     final from = dates?.last ?? dates?.since;
-    if (from == null || !today.isAfter(from.plusDays(_reminderAfterDays))) {
+    final auto = ref.watch(autoBackupProvider).value;
+    final late = auto != null && auto.isLate(today);
+    if (!late &&
+        (from == null || !today.isAfter(from.plusDays(_reminderAfterDays)))) {
       return const SizedBox.shrink();
     }
     return Container(
@@ -205,12 +384,16 @@ class BackupReminder extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('${lastBackupText(dates!.last, today, t)} ${t.backupWhy}'),
+          Text(
+            late
+                ? t.autoBackupLate(formatDay(auto.last, t.localeName))
+                : '${lastBackupText(dates!.last, today, t)} ${t.backupWhy}',
+          ),
           TextButton(
             onPressed: () => context.push('/settings'),
             style: TextButton.styleFrom(padding: EdgeInsets.zero),
             child: Text(
-              t.createBackup,
+              late ? t.settings : t.createBackup,
               style: const TextStyle(decoration: TextDecoration.underline),
             ),
           ),

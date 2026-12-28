@@ -24,14 +24,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addEntry => 'Add an entry';
 
   @override
-  String get newExpense => 'New expense';
-
-  @override
   String get today => 'today';
 
   @override
   String amountCaption(String day) {
-    return 'FCFA, $day';
+    return 'New expense in FCFA, $day';
   }
 
   @override
@@ -302,6 +299,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get merchant => 'Shop, optional';
+
+  @override
+  String get purchaseNote => 'Type of purchase, optional';
 
   @override
   String get note => 'Note, optional';
@@ -580,6 +580,59 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupSaved => 'Backup saved.';
 
   @override
+  String get autoBackup => 'Automatic backup to Google Drive';
+
+  @override
+  String get autoBackupOff => 'Never';
+
+  @override
+  String get everyDay => 'Every day';
+
+  @override
+  String get everyWeek => 'Every week';
+
+  @override
+  String get everyMonth => 'Every month';
+
+  @override
+  String get autoBackupSending => 'Sending to Google Drive…';
+
+  @override
+  String autoBackupLast(String day) {
+    return 'Last sent: $day.';
+  }
+
+  @override
+  String get autoBackupTurnOn => 'Turn on and send';
+
+  @override
+  String autoBackupHow(int count) {
+    return 'Calpay sends a backup to your Google Drive when you open the app with internet access. Google will ask for your agreement: Calpay only sees its own files. The last $count are kept, older ones go to the bin.';
+  }
+
+  @override
+  String get autoBackupPassword =>
+      'Calpay keeps this password encrypted on this phone. Remember it too: without it, another phone cannot open your backups.';
+
+  @override
+  String autoBackupLate(String day) {
+    return 'The automatic backup no longer goes through. Last sent: $day.';
+  }
+
+  @override
+  String get driveOffline => 'No internet access. The backup was not sent.';
+
+  @override
+  String get driveNotAllowed =>
+      'Google did not give access to your Drive. The backup was not sent.';
+
+  @override
+  String get driveFull => 'Your Google Drive is full. The backup was not sent.';
+
+  @override
+  String get driveFailed => 'The backup was not sent. Try again later.';
+
+  @override
   String get backupFailed =>
       'The backup failed. Check the free space, or choose another place.';
 
@@ -651,7 +704,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lockSetting => 'Lock';
 
   @override
-  String get lockAfterOneMinute => 'After 1 minute';
+  String get lockAtOnce => 'Immediately';
+
+  @override
+  String lockAfter(int minutes) {
+    return 'After $minutes min';
+  }
 
   @override
   String get language => 'Language';

@@ -24,14 +24,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get addEntry => 'Ajouter une écriture';
 
   @override
-  String get newExpense => 'Nouvelle dépense';
-
-  @override
   String get today => 'aujourd’hui';
 
   @override
   String amountCaption(String day) {
-    return 'FCFA, $day';
+    return 'Nouvelle dépense en FCFA, $day';
   }
 
   @override
@@ -304,6 +301,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get merchant => 'Commerce, facultatif';
+
+  @override
+  String get purchaseNote => 'Type d’achat, facultatif';
 
   @override
   String get note => 'Note, facultative';
@@ -582,6 +582,62 @@ class AppLocalizationsFr extends AppLocalizations {
   String get backupSaved => 'Sauvegarde enregistrée.';
 
   @override
+  String get autoBackup => 'Sauvegarde automatique sur Google Drive';
+
+  @override
+  String get autoBackupOff => 'Jamais';
+
+  @override
+  String get everyDay => 'Chaque jour';
+
+  @override
+  String get everyWeek => 'Chaque semaine';
+
+  @override
+  String get everyMonth => 'Chaque mois';
+
+  @override
+  String get autoBackupSending => 'Envoi vers Google Drive…';
+
+  @override
+  String autoBackupLast(String day) {
+    return 'Dernier envoi : $day.';
+  }
+
+  @override
+  String get autoBackupTurnOn => 'Activer et envoyer';
+
+  @override
+  String autoBackupHow(int count) {
+    return 'Calpay envoie une sauvegarde dans votre Google Drive, quand vous ouvrez l’app et qu’il y a Internet. Google va vous demander votre accord : Calpay ne voit que ses propres fichiers. Les $count dernières sont gardées, les plus anciennes vont à la corbeille.';
+  }
+
+  @override
+  String get autoBackupPassword =>
+      'Calpay garde ce mot de passe chiffré sur ce téléphone. Retenez-le aussi : sans lui, un autre téléphone ne pourra pas ouvrir vos sauvegardes.';
+
+  @override
+  String autoBackupLate(String day) {
+    return 'La sauvegarde automatique ne passe plus. Dernier envoi : $day.';
+  }
+
+  @override
+  String get driveOffline =>
+      'Pas d’accès à Internet. La sauvegarde n’est pas partie.';
+
+  @override
+  String get driveNotAllowed =>
+      'Google n’a pas donné accès à votre Drive. La sauvegarde n’est pas partie.';
+
+  @override
+  String get driveFull =>
+      'Votre Google Drive est plein. La sauvegarde n’est pas partie.';
+
+  @override
+  String get driveFailed =>
+      'La sauvegarde n’est pas partie. Réessayez plus tard.';
+
+  @override
   String get backupFailed =>
       'La sauvegarde a échoué. Vérifiez l’espace libre, ou choisissez un autre endroit.';
 
@@ -653,7 +709,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get lockSetting => 'Verrouillage';
 
   @override
-  String get lockAfterOneMinute => 'Après 1 minute';
+  String get lockAtOnce => 'Immédiatement';
+
+  @override
+  String lockAfter(int minutes) {
+    return 'Après $minutes min';
+  }
 
   @override
   String get language => 'Langue';

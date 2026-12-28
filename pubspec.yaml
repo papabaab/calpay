@@ -1,7 +1,7 @@
 name: calpay
 description: "Personal finance app"
 publish_to: 'none'
-version: 0.1.0+14
+version: 0.1.0+16
 
 environment:
   sdk: ^3.12.1
@@ -23,6 +23,7 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   go_router: ^18.2.1
   google_sign_in: ^7.2.0
+  google_sign_in_platform_interface: ^3.1.0 # to name the account for Drive
   image: ^4.9.1
   image_picker: ^1.2.3
   intl: ^0.20.2

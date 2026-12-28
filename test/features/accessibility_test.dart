@@ -9,6 +9,7 @@ import 'package:calpay/features/entries/review_page.dart';
 import 'package:calpay/features/receipts/photo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image/image.dart' as img;
@@ -151,6 +152,13 @@ void main() {
           }
         }
 
+        // On, late and refused: all there is to show.
+        FlutterSecureStorage.setMockInitialValues({
+          'auto_backup':
+              '{"every":7,"last":"2026-12-01","sent":[],"password":"x"}',
+        });
+        // The longest choice of the lock field.
+        await app.run(() => OwnerRepository(app.db).setLockDelay(0));
         await app.open();
         await check('locked');
         await tester.tap(find.byIcon(Icons.lock_outline));

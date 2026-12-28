@@ -141,6 +141,7 @@ flowchart LR
     google["Google account"]
     gemini["Gemini AI"]
     storage["Place chosen for backups<br/>(Drive, SD card, computer)"]
+    drive["Owner's Google Drive<br/>(automatic backups)"]
 
     user -->|"expenses, income, receipts, questions"| calpay
     calpay -->|"cashflow, balances, budgets, drafts to review"| user
@@ -150,6 +151,7 @@ flowchart LR
     gemini -->|"proposed entries, worded answers"| calpay
     calpay -->|"encrypted backup file"| storage
     storage -->|"backup to restore"| calpay
+    calpay -->|"encrypted backup file, if turned on"| drive
 ```
 
 **What crosses each border**
@@ -159,6 +161,7 @@ flowchart LR
 | Google account | Sign-in request | User ID, name, email | Any financial data |
 | Gemini AI | One receipt photo, or the typed text, plus category, account and goal names, and only the totals needed to answer a question | Structured drafts, or an answer in words | Full history, database, backup file, account numbers |
 | Backup location | One encrypted file | The same file at restore | The password or the phone's key |
+| Google Drive, only if the owner turns it on | The same encrypted file, its name with the date, and requests to put old ones in the bin | The IDs of the files Calpay has made | The password, the phone's key, anything in clear |
 
 Calpay has no field for bank account or card numbers. A receipt photo can still show part of a card number or a loyalty name, so the capture screen allows cropping before sending.
 
@@ -201,6 +204,7 @@ flowchart LR
 | Unlock | `local_auth` |
 | Reminders | Notifications scheduled on the phone with flutter_local_notifications, no push server |
 | Backup and restore | Android file picker, so the owner chooses the location |
+| Automatic backup | Google Drive API v3 over HTTPS, with the `drive.file` access: only the files made by Calpay |
 
 ---
 
@@ -314,7 +318,7 @@ flowchart TB
 
 ### Backup
 
-- **Responsibility:** create and restore the encrypted backup file, and remind the owner when the last one is old.
+- **Responsibility:** create and restore the encrypted backup file, send it to the owner's Google Drive on a schedule if asked, and remind the owner when the last one is old.
 - **Fulfils:** FR-20.
 
 ### Planned folder structure
@@ -493,7 +497,7 @@ sequenceDiagram
     Q->>R: Get account and category names
     R->>D: Read names only
     D-->>Q: Names, last used account
-    O->>Q: Amount, category, Save
+    O->>Q: Amount, optional note and category, Save
     Q->>R: addExpense
     R->>R: Check amount and splits
     R->>D: Save entry and split in one transaction
@@ -667,7 +671,16 @@ A forgotten password cannot be recovered. The app says so before creating the fi
 - **Stopped halfway.** The phone's key never changes and the last step is a single rename, so there is always one complete database: the old one or the new one. Working files are encrypted, and removed after each use and at the next start.
 - **Where it is offered.** In Settings, on the first launch after signing in, and on the page shown when the phone's key is lost. In that last case the Google account is unknown, so the owner signs in again after the restore.
 - **Refused files.** A wrong password and a file that is not a backup look the same, so they share one message. A damaged file and a file from a newer version each have their own.
-- **Reminder.** Shown on the Cashflow page when the last backup is over 30 days old, or when there is none 30 days after the first account was created.
+- **Reminder.** Shown on the Cashflow page when the last backup is over 30 days old, or when there is none 30 days after the first account was created. Also when an automatic backup is more than 7 days late.
+
+**Automatic backup to Google Drive**
+
+- **Turned on in Settings:** every day, 7 days or 30 days. The owner types the password twice, Google asks for their agreement, and a first backup is sent. Nothing is kept until that one has arrived.
+- **When it is sent:** at an unlock, or when the app comes back to the front unlocked, if one is due and there is internet. There is no background work: if Calpay is not opened, nothing leaves, but then nothing has changed either.
+- **Where:** in a "Calpay" folder of the linked account, as ordinary files. They are restored like any other backup, through Android's file picker.
+- **How many:** the last 5 sent by this phone. Older ones go to the bin of the Drive, where Google keeps them for 30 days. Only files whose ID this phone has kept are touched.
+- **When it fails:** Settings says why (offline, access refused, Drive full) with a button to try again. No date changes, and it is tried again at the next unlock. Google's own screen never shows at an unlock, only when the owner touches a button.
+- **After a restore on the same phone** the schedule goes on. On a new phone it has to be turned on again.
 
 ## 6.7 First launch and sign-out
 
@@ -778,7 +791,7 @@ These are conditions, not options:
 |---|---|
 | Someone picks up the unlocked phone | Lock on every screen that shows data. Content is hidden in the recent apps view. The amounts of Cashflow and Accounts are hidden at each unlock, until the eye on their card is touched. |
 | The database file is copied off the phone | Encrypted with a random key kept in Android Keystore. |
-| The backup file is found by someone else | Encrypted with the owner's password. A minimum length is enforced. |
+| The backup file is found by someone else, on Google Drive too | Encrypted with the owner's password. A minimum length is enforced. |
 | Another app or script uses the AI quota | Firebase App Check. |
 | A receipt or text contains instructions aimed at the AI | The model has no function that changes data. Everything passes through review. |
 | **Not covered:** a rooted or infected phone, or someone who knows the phone's PIN | Accepted limit, see [ADR-04](#adr-04-the-lock-guards-the-screens-not-the-database-key). |
@@ -789,8 +802,9 @@ These are conditions, not options:
 - If a database exists but its key cannot be read, the app stops and offers a restore. It must **never** create a new key silently, because that would make the existing data unreadable.
 - On opening, the app checks that the encryption library is active, and tests verify that the file cannot be read without the key. Plain SQLite silently ignores a key, so neither check may be skipped.
 - Android's automatic backup is turned off for the app. It could otherwise restore a database without its key.
+- With the automatic backup, the backup password is kept in Android's key storage, next to the database key, and nowhere else: not in the database, so not in a backup. It goes away when the automatic backup is turned off and when the data is erased.
 
-**When the app locks again.** It locks when it is closed, and after one minute in the background. Time spent in the camera, photo picker or file picker opened by Calpay does not count, so taking a receipt photo or saving a backup is never interrupted.
+**When the app locks again.** It locks when it is closed, and after some time in the background: one minute, unless the owner picks another delay in Settings (at once, 1, 5, 15 or 30 minutes). There is no "never". The choice is kept in the settings table, so it is part of a backup. Time spent in the camera, photo picker or file picker opened by Calpay does not count, so taking a receipt photo or saving a backup is never interrupted.
 
 **Reminders.** Android shows them while Calpay is closed, so their text (the names of recurring entries and their dates) is kept outside the encrypted database, in the app's private storage, and can appear on the phone's locked screen. It never holds an amount. Touching a reminder opens the app, locked as usual.
 
@@ -902,6 +916,8 @@ All decisions date from 25 December 2026. "Accepted" means the owner chose it in
 
 **Consequences.** One file holds everything, photos included. A forgotten password means an unusable backup.
 
+**Added on 28 December 2026, at the owner's request.** Automatic backups go to Google Drive. For that the password is kept on the phone, which the first version avoided. Someone who can read Android's key storage could already read the database, so little is lost. The owner accepted it.
+
 **File format.** A database encrypted by SQLite3MultipleCiphers (ChaCha20) with the owner's password, hashed 600 000 times to slow down guessing. That number is part of the format: changing it makes existing backups unreadable. The linked Google ID is not copied into the file.
 
 **Trial result (task004).** With 10 000 records and 50 photos of 200 KB (a 10 MB file), `VACUUM INTO` followed by `PRAGMA rekey` works in both directions: phone key to password, then password to another phone's key. Records and photos are identical, a wrong password and the old key are refused, a damaged file is noticed, and the copy is encrypted from the start. Each step took less than half a second, on the emulator and on the owner's phone.
@@ -1001,7 +1017,7 @@ Target figures other than the 5 seconds in QS-06 were proposed by the author and
 | ID | Risk | Impact | Response |
 |---|---|---|---|
 | R-01 | **Gemini's free tier lets Google use, and people review, what the app sends.** This conflicts with the "only what is needed" privacy choice. | Real receipts and spending totals may be seen by others | **Accepted by the owner** for personal use. Notice before the first request, least data sent. The paid tier is mandatory before anyone else uses Calpay. |
-| R-02 | The phone is lost before a backup exists | All data lost | Backup is built early. Reminder when the last backup is over 30 days old. |
+| R-02 | The phone is lost before a backup exists | All data lost | Backup is built early. Reminder when the last backup is over 30 days old. Automatic backup to Google Drive, if turned on. |
 | R-03 | The backup password is forgotten | Backup unusable | Clear warning, password typed twice |
 | R-04 | The database key becomes unreadable after a phone problem | Data unreadable | Never replace the key silently; restore from backup |
 | R-05 | The backup method does not work as expected with the encryption library | ADR-05 must change | Short trial among the first build tasks |
@@ -1035,10 +1051,10 @@ Reviewed by the owner on 25 December 2026. The first one was changed, the others
 | 8 | Refunds are recorded as income in their own category | [8.1](#81-money-rules) |
 | 9 | Chat conversations are not stored | [8.3](#83-ai-guardrails) |
 | 10 | Budget warning at 80% and at 100% | FR-13 |
-| 11 | Backup reminder after 30 days | [R-02](#111-risks) |
+| 11 | Backup reminder after 30 days, or when an automatic one is 7 days late | [R-02](#111-risks) |
 | 12 | Speed targets in QS-07 and QS-08 | [10.2](#102-quality-scenarios) |
 | 13 | Locked, the app opens on quick add; unlocking leads to Cashflow | [6.1](#61-quick-add-while-locked) |
-| 14 | The app locks again when closed or after one minute in the background | [8.2](#82-security-and-privacy) |
+| 14 | The app locks again when closed or after one minute in the background; the owner can pick from 0 to 30 minutes | [8.2](#82-security-and-privacy) |
 
 ---
 
