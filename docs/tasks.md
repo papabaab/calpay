@@ -884,6 +884,11 @@ Most scenarios were run on the emulator or by tests, with invented data. On the 
 - With the real Google Drive, on the owner's phone the same day: Google's agreement was given and the first backup arrived in the "Calpay" folder.
 - **Not yet seen for real:** a second backup leaving on its own when due, old ones going to the bin, and a restore of a file picked in Google Drive. The first two are covered by tests.
 
+## README with screenshots, asked by the owner on 28 December 2026
+
+- `README.md` shows six screens of the app and says what it does, what leaves the phone and how to build it.
+- `flutter test tool/screenshots_test.dart` draws the images again, from the real pages and invented data. It is not part of the test suite: it checks nothing.
+
 ---
 
 # Not in version 1
