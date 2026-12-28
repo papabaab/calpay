@@ -756,7 +756,7 @@ By default, App Check accepts only apps recognised by Google Play. For an app in
 
 Calpay is not on a store, so GitHub builds and publishes it (`.github/workflows/release.yml`, [ADR-11](#adr-11-updates-published-by-github)).
 
-1. Each push to `main` is analysed and tested. When `pubspec.yaml` holds a version that has no release yet, the APK is built, signed, checked against the known certificate, and published under a tag such as `v0.1.0-19`.
+1. Each push to `main` is analysed and tested, except the contrast of texts on the main pages: Linux draws letters too thin to measure it, so run `flutter test` on the Mac before a push. When `pubspec.yaml` holds a version that has no release yet, the APK is built, signed, checked against the known certificate, and published under a tag such as `v0.1.0-19`.
 2. When the settings page opens, Calpay asks GitHub for the last tag. It compares the build numbers, and shows the new version if there is one. Offline or refused, it shows nothing.
 3. The owner touches it: the browser downloads the APK and Android installs it. Calpay has no permission to install apps itself. Android refuses a file signed with another key.
 

@@ -18,8 +18,7 @@ env:
 
 jobs:
   test:
-    # The contrast tests measure drawn letters, which Linux draws thinner.
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
       tag: ${{ steps.version.outputs.tag }}
