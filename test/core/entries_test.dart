@@ -526,7 +526,7 @@ void main() {
       Future<List<String>> budgets() async => [
         for (final b in await BudgetRepository(
           db,
-        ).watchMonth(Day(2026, 12, 25)).first)
+        ).watch(Day(2026, 12, 25)).first)
           if (b.id != BuiltInCategory.fees) b.name,
       ];
       final before = await forms();

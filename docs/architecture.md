@@ -63,7 +63,7 @@ It answers three problems the owner named:
 
 | ID | Requirement |
 |---|---|
-| FR-13 | Set a monthly budget per category and warn when it is nearly used up. |
+| FR-13 | Set a budget per category, from a week to a year (a month by default), and warn when it is nearly used up. What was already spent before the period can be counted in it. |
 | FR-14 | Define recurring entries and be reminded before they are due. |
 | FR-15 | Define savings goals with a target amount and date, see progress and how much to set aside each month. |
 
@@ -124,7 +124,7 @@ What it does not change: the money rules in [8.1](#81-money-rules) and the all-o
 | Gemini free tier | Owner's decision | No cost, limited quotas, and Google may use what is sent (see [R-01](#111-risks)). |
 | Google account optional | Owner's decision, 28 December 2026 | First launch works offline. See [ADR-10](#adr-10-google-account-optional). |
 | French and English | Owner's decision | No text written directly in widgets. |
-| Calendar month | Owner's decision | Months and budgets always start on the 1st. |
+| Calendar month | Owner's decision | Months always start on the 1st. Budgets follow the calendar: weeks, months, quarters, half-years and years. |
 | Flutter 3.44 and Dart 3.12 or newer | Current Firebase packages | The installed toolchain (3.44.1 / 3.12.1) meets this. |
 | Own repository and own Firebase project | Project isolation | Nothing is shared with other projects. |
 
@@ -395,8 +395,10 @@ erDiagram
     BUDGET {
         text id PK
         text category_id FK
-        date from_month "applies until replaced"
-        int monthly_limit "FCFA, 0: no budget"
+        date from_month "first day, applies until replaced"
+        int monthly_limit "FCFA for one period, 0: no budget"
+        text period "week, month, quarter, halfYear, year"
+        int spent_before "FCFA, first period only"
     }
     RECURRING_RULE {
         text id PK
@@ -443,9 +445,10 @@ Notes:
 - Every expense and income has at least one split, even when it has a single category. Category totals then always come from one table, with one query. An entry saved without a category gets one split in "À classer" (to sort), a built-in category that can be renamed but not archived. There is one for expenses and one for income.
 - All accounts are held in FCFA. A foreign currency exists only on an entry.
 - Deleting a receipt erases its photo and draft for good. Only the empty record stays, marked as deleted. The photo of a deleted entry is erased at the next unlock, when the deletion can no longer be undone.
-- There is one budget per category and month. Removing it adds a limit of zero from the current month, so past months keep theirs.
+- One budget runs at a time per category. A change adds a row that starts today and applies to the whole period under way, so past periods keep theirs. Removing it adds a limit of zero. Two columns keep the name they had when every budget was monthly.
+- `spent_before` is an amount, typed or taken from the entries since a day the owner picks. It counts once, in the period that holds the first day of the row. It does not follow later corrections of those entries, and changes neither Cashflow nor the earlier period.
 - `amount` is always positive, except for a revaluation, where it is signed. The kind of entry gives the direction.
-- A small settings table keeps the last used account, the last rate per currency, the last backup date, the Google user ID and email used for Drive, the chosen language, whether budget alerts are off, what each budget had reached at the last check, the order of the categories, and whether the AI notice was accepted. The Google account and the agreement to the AI stay on the phone: a backup does not contain them.
+- A small settings table keeps the last used account, the last rate per currency, the last backup date, the Google user ID and email used for Drive, the chosen language, whether budget alerts are off, what each budget had reached in its period at the last check, the order of the categories, and whether the AI notice was accepted. The Google account and the agreement to the AI stay on the phone: a backup does not contain them.
 
 ### White Box: AI gateway
 
@@ -468,7 +471,7 @@ Functions the model may request during a chat. Each one is read-only:
 | `getCashflow(period)` | In, out and net |
 | `getCategoryTotals(period, category?)` | Totals per category |
 | `getAccountBalances()` | Name and balance per account |
-| `getBudgetStatus(month, category?)` | Limit, used and left per category |
+| `getBudgetStatus(month, category?)` | Period, limit, used and left per category: the budgets of today, or those at the end of a past month |
 | `getGoalProgress()` | Target, set aside, left and suggested monthly amount per goal |
 
 A period is a day, a week, a month or a year that has already started. An unknown function, a wrong argument, or one that the function does not take refuses the whole request: today's balance must not pass for last month's.
@@ -855,7 +858,7 @@ The same code runs on iPhone, from iOS 15. What differs:
 ## 8.5 Dates and periods
 
 - An entry has a calendar date without a time zone, so travelling never moves it to another day.
-- Weeks start on Monday. Months start on the 1st.
+- Weeks start on Monday. Months start on the 1st. Quarters and half-years are counted from January, and exist for budgets only.
 - All period boundaries come from one place in `core/money`.
 
 ## 8.6 Look, language and accessibility

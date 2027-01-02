@@ -45,7 +45,7 @@ enum Frequency {
   }
 }
 
-enum PeriodKind { day, week, month, year }
+enum PeriodKind { day, week, month, quarter, halfYear, year }
 
 /// Both ends included.
 class Period {
@@ -57,13 +57,17 @@ class Period {
       final monday = d.plusDays(1 - d.utc.weekday);
       return Period._(kind, monday, monday.plusDays(6));
     }(),
-    PeriodKind.month => Period._(
-      kind,
-      Day(d.year, d.month, 1),
-      Day(d.year, d.month + 1, 0),
-    ),
-    PeriodKind.year => Period._(kind, Day(d.year, 1, 1), Day(d.year, 12, 31)),
+    PeriodKind.month => Period._months(kind, d, 1),
+    PeriodKind.quarter => Period._months(kind, d, 3),
+    PeriodKind.halfYear => Period._months(kind, d, 6),
+    PeriodKind.year => Period._months(kind, d, 12),
   };
+
+  /// [n] months of the calendar, counted from January.
+  factory Period._months(PeriodKind kind, Day d, int n) {
+    final first = d.month - (d.month - 1) % n;
+    return Period._(kind, Day(d.year, first, 1), Day(d.year, first + n, 0));
+  }
 
   final PeriodKind kind;
   final Day first;
@@ -75,12 +79,14 @@ class Period {
   Period get next => Period.containing(kind, last.plusDays(1));
 
   /// The bars of the chart: days of a week, weeks of a month (cut at its
-  /// edges), months of a year. A single day has none.
+  /// edges), months of anything longer. A single day has none.
   List<Period> get parts {
     final smaller = switch (kind) {
       PeriodKind.day => null,
       PeriodKind.week => PeriodKind.day,
       PeriodKind.month => PeriodKind.week,
+      PeriodKind.quarter ||
+      PeriodKind.halfYear ||
       PeriodKind.year => PeriodKind.month,
     };
     if (smaller == null) return const [];

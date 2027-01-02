@@ -909,7 +909,21 @@ Most scenarios were run on the emulator or by tests, with invented data. On the 
 - Cashflow opens on the day, no longer on the month.
 - First launch: cash, Orange Money, Wave and a bank account are proposed. Each can be removed, and others added with a name and a type (`setup_test.dart`). An amount left empty now counts as 0, where it used to leave the account out.
 - Version 0.1.0 (19). All 304 tests pass. The new first launch was tried on an iPhone simulator.
-- Not done yet: the first release by GitHub, a real update from Settings, and version 19 on both phones.
+- First release published by GitHub on 28 December 2026. On the emulator, version 18 offered it and opened the browser. The published file, with the known certificate and the same permissions, installed over 18 and kept the data. The download inside the browser was not tried there.
+- The same file installed over version 16 on the owner's Android phone, after a backup copied to the Mac.
+- Version 19 installed over 18 on the iPhone, by cable, on 28 December 2026.
+- Version 19 tried by hand on both phones: the owner reports that all is well.
+- Not done yet: an update downloaded from Settings on the owner's phone (from version 20).
+
+## Budget periods and earlier spending, asked by the owner on 2 January 2027
+
+- A budget lasts a week, a month (by default), a quarter, a half-year or a year of the calendar, and comes back every period. Each card in Plan shows its own period.
+- "Already spent before" counts something paid earlier in the budget of the period under way, once. The owner types it, or picks a date: Calpay then takes what this category cost from that day to the day before the period. Changing the period clears or takes that amount again, so nothing counts twice.
+- Cashflow and the earlier period do not change ([section 5.2](architecture.md#52-level-2)).
+- The warnings follow each budget's own period. The chat gives the dates of each budget.
+- Database version 6. Older databases, an upgrade stopped halfway and backups of versions 1 to 5 are tested (`migration_test.dart`, `backup_test.dart`). Calculations in `budgets_test.dart`, the form in `plan_test.dart`.
+- `backup_test.dart` mixed a fixed date with the real one and failed from January on: corrected.
+- Version 0.1.0 (20). All 312 tests pass. On the emulator, with invented data, signed version 20 installed over 19 kept the budget set there, and an amount typed by hand, then one taken from a date, were counted. The new chat instructions were not tried with the real AI.
 
 ---
 

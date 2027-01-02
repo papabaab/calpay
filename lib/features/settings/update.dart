@@ -12,7 +12,7 @@ import '../backup/backup_section.dart' show lastBackupText;
 
 /// Shown at the bottom of Settings, to know which build is on the phone. A test
 /// compares it with pubspec.yaml, so that it always follows.
-const appVersion = '0.1.0 (19)';
+const appVersion = '0.1.0 (20)';
 
 /// What the app asks of its releases on GitHub. Replaced in tests.
 typedef Updates = ({

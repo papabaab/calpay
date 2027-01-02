@@ -14,7 +14,7 @@ A personal finance app for Android. Note an expense in seconds, see where the mo
 |:---:|:---:|:---:|
 | <img src="docs/images/screens/quick-add.png" width="250" alt="Quick add: 4,500 FCFA for a taxi, with a keypad, accounts and categories"> | <img src="docs/images/screens/cashflow.png" width="250" alt="Cashflow of the month: money in, money out, and spending by category"> | <img src="docs/images/screens/accounts.png" width="250" alt="Accounts: the total available, then cash, mobile money and bank balances"> |
 | **Budgets and goals** | **Assistant** | **Check before saving** |
-| <img src="docs/images/screens/plan.png" width="250" alt="Plan: upcoming payments, monthly budgets and a savings goal"> | <img src="docs/images/screens/assistant.png" width="250" alt="Assistant: a question about food spending, answered with the figure calculated by the app"> | <img src="docs/images/screens/review.png" width="250" alt="Review: three expenses found in a typed list, ready to correct or save"> |
+| <img src="docs/images/screens/plan.png" width="250" alt="Plan: upcoming payments, budgets and a savings goal"> | <img src="docs/images/screens/assistant.png" width="250" alt="Assistant: a question about food spending, answered with the figure calculated by the app"> | <img src="docs/images/screens/review.png" width="250" alt="Review: three expenses found in a typed list, ready to correct or save"> |
 
 All the data shown is invented, and the assistant's answers are sample ones.
 
@@ -23,7 +23,7 @@ All the data shown is invented, and the assistant's answers are sample ones.
 - **Quick add.** An amount and Save, without unlocking the app. The category and a note are optional.
 - **Cashflow.** Money in, money out and the net by day, week, month or year, with spending sorted by category.
 - **Accounts.** Cash, mobile money, bank, and crypto valued by hand, with transfers and their fees.
-- **Budgets.** A monthly limit per category, with a warning at 80% and at 100%.
+- **Budgets.** A limit per category, from a week to a year, with a warning at 80% and at 100%. What was already paid before the period can be counted in it.
 - **Recurring entries.** Rent, salary or subscriptions, with a reminder before they are due.
 - **Savings goals.** A target, a date, and how much to set aside each month.
 - **Receipts.** Take a photo, and AI prepares the entry.

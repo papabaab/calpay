@@ -47,19 +47,18 @@ void main() {
     await spend(app, 'Transport', 6800);
     await tap(tester, find.text('Prévoir'));
     expect(find.textContaining('Aucun budget'), findsOneWidget);
-    expect(find.text('Budgets : Décembre 2026'), findsOneWidget);
 
     await tap(tester, find.text('Transport'));
     await tap(tester, save);
     expect(find.textContaining('montant entier'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), '10 000');
+    await tester.enterText(find.byType(TextField).first, '10 000');
     await tap(tester, save);
     expect(find.textContaining('Aucun budget'), findsNothing);
     expect(figure('6 800 / 10 000'), findsOneWidget);
     expect(figureIn('Il reste 3 200.'), findsOneWidget);
 
     await tap(tester, find.text('Transport'));
-    await tester.enterText(find.byType(TextField), '6000');
+    await tester.enterText(find.byType(TextField).first, '6000');
     await tap(tester, save);
     expect(figureIn('Dépassé de 800.'), findsOneWidget);
     expect(find.byType(SnackBar), findsNothing);
@@ -67,6 +66,72 @@ void main() {
     await tap(tester, find.text('Transport'));
     await tap(tester, find.text('Retirer ce budget'));
     expect(find.textContaining('Aucun budget'), findsOneWidget);
+  });
+
+  testWidgets('a budget takes what was spent before its period', (
+    tester,
+  ) async {
+    final app = await TestApp.start(tester);
+    await app.run(
+      () => app.db.customStatement(
+        "UPDATE accounts SET opened_on = '2026-11-01'",
+      ),
+    );
+    app.now = DateTime(2026, 11, 29, 12);
+    await spend(app, 'Transport', 1500);
+    app.now = DateTime(2026, 12, 25, 12);
+    await spend(app, 'Transport', 2000);
+    await tap(tester, find.text('Prévoir'));
+    await tap(tester, find.text('Transport'));
+    expect(find.text('Mois'), findsOneWidget); // by default
+    expect(find.text('Budget en FCFA, Décembre 2026'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, '10000');
+
+    // The calendar opens on the last day before the month.
+    await tap(tester, find.text('Reprendre depuis une date'));
+    await tap(tester, find.text('29'));
+    expect(
+      find.text('Dépensé du 29 novembre 2026 au 30 novembre 2026.'),
+      findsOneWidget,
+    );
+    expect(find.text('1\u00a0500'), findsOneWidget);
+
+    // 29 November is inside the half-year: it would count twice.
+    await tap(tester, find.text('Mois'));
+    await tap(tester, find.text('Semestre').last);
+    expect(find.text('1\u00a0500'), findsNothing);
+    expect(find.textContaining('Dépensé du'), findsNothing);
+    await tap(tester, find.text('Semestre'));
+    await tap(tester, find.text('Mois').last);
+
+    // By hand, refused then accepted.
+    await tester.enterText(find.byType(TextField).last, '99999999999999');
+    await tap(tester, save);
+    expect(find.textContaining('montant entier'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, '1200');
+    await tap(tester, save);
+    expect(figure('3 200 / 10 000'), findsOneWidget);
+    expect(
+      figureIn('Décembre 2026 · dont 1 200 dépensés avant'),
+      findsOneWidget,
+    );
+
+    // Kept when the amount changes.
+    await tap(tester, find.text('Transport'));
+    await tester.enterText(find.byType(TextField).first, '20000');
+    await tap(tester, save);
+    expect(figure('3 200 / 20 000'), findsOneWidget);
+
+    // A budget by week, once removed, does not set the period of the next one.
+    await tap(tester, find.text('Transport'));
+    await tap(tester, find.text('Mois'));
+    await tap(tester, find.text('Semaine').last);
+    await tap(tester, save);
+    await tap(tester, find.text('Transport'));
+    expect(find.text('Semaine'), findsOneWidget);
+    await tap(tester, find.text('Retirer ce budget'));
+    await tap(tester, find.text('Transport'));
+    expect(find.text('Mois'), findsOneWidget);
   });
 
   testWidgets('quick add stays silent, then the unlocked app tells', (
@@ -145,7 +210,7 @@ void main() {
       await tap(tester, find.byIcon(Icons.adjust_rounded));
       await tester.scrollUntilVisible(find.text(food), 100);
       await tap(tester, find.text(food));
-      expect(find.byType(TextField), findsOneWidget);
+      expect(find.byType(TextField), findsNWidgets(2));
       expect(tester.takeException(), isNull);
     });
   }

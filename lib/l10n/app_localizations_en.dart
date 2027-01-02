@@ -719,26 +719,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get eraseFailed => 'The erase could not be completed. Try again.';
 
   @override
-  String get noBudgets =>
-      'No budget yet. Tap a category to set an amount per month.';
+  String get noBudgets => 'No budget yet. Touch a category to set an amount.';
 
   @override
   String get withoutBudget => 'Without a budget';
 
   @override
-  String get monthlyBudget => 'Budget per month, in FCFA';
-
-  @override
   String get invalidBudget => 'Type a whole amount, for example 25 000.';
 
   @override
-  String averageSpent(String amount, int months) {
-    return 'Average spending per month: $amount (months counted: $months).';
+  String averageSpent(String period, String amount, int count) {
+    String _temp0 = intl.Intl.selectLogic(period, {
+      'week': 'week',
+      'quarter': 'quarter',
+      'halfYear': 'half-year',
+      'year': 'year',
+      'other': 'month',
+    });
+    return 'Average spending per $_temp0: $amount (periods counted: $count).';
   }
 
   @override
   String get budgetFrom =>
-      'This amount applies from this month on. Past months do not change.';
+      'This budget comes back every period. Past periods do not change.';
 
   @override
   String get removeBudget => 'Remove this budget';
@@ -1390,11 +1393,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatSaved => 'Saved.';
 
   @override
-  String budgetsOf(String month) {
-    return 'Budgets: $month';
-  }
-
-  @override
   String get begin => 'Get started';
 
   @override
@@ -1437,5 +1435,40 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String removeAccount(String name) {
     return 'Remove $name';
+  }
+
+  @override
+  String get budgets => 'Budgets';
+
+  @override
+  String get quarter => 'Quarter';
+
+  @override
+  String get halfYear => 'Half-year';
+
+  @override
+  String budgetAmount(String period) {
+    return 'Budget in FCFA, $period';
+  }
+
+  @override
+  String get spentBefore => 'Already spent before (optional)';
+
+  @override
+  String get takeSince => 'Take it from a date';
+
+  @override
+  String spentSince(String first, String last) {
+    return 'Spent from $first to $last.';
+  }
+
+  @override
+  String spentBeforeHelp(String period) {
+    return 'Something paid earlier, but meant for this period. It counts once in this budget ($period), and stays on its own date in Cashflow.';
+  }
+
+  @override
+  String budgetWithBefore(String amount) {
+    return '$amount spent before';
   }
 }

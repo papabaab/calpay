@@ -1,7 +1,7 @@
 name: calpay
 description: "Personal finance app"
 publish_to: 'none'
-version: 0.1.0+19
+version: 0.1.0+20
 
 environment:
   sdk: ^3.12.1

@@ -146,10 +146,9 @@ final categoriesProvider = StreamProvider.autoDispose(
   (ref) => ref.watch(categoryRepositoryProvider).watchAll(),
 );
 
-/// The budgets of the current month.
+/// The budgets of today.
 final budgetsProvider = StreamProvider.autoDispose(
-  (ref) =>
-      ref.watch(budgetRepositoryProvider).watchMonth(ref.watch(todayProvider)),
+  (ref) => ref.watch(budgetRepositoryProvider).watch(ref.watch(todayProvider)),
 );
 
 final budgetAlertsProvider = StreamProvider.autoDispose(

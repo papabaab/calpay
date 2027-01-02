@@ -401,7 +401,9 @@ class _Figures extends ConsumerWidget {
           for (final b in budgets)
             (
               name: t.chatLeft(b.name),
-              detail: t.goalProgress(number(b.spent), number(b.limit)),
+              detail:
+                  '${formatPeriod(b.period, t.localeName)}\n'
+                  '${t.goalProgress(number(b.spent), number(b.limit))}',
               figure: number(b.left),
             ),
         ],

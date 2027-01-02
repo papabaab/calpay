@@ -673,6 +673,31 @@ class _PickerState extends State<Picker> {
   );
 }
 
+/// A calendar in a panel. Null: closed without an answer.
+Future<Day?> pickDay(
+  BuildContext context, {
+  required Day shown,
+  required Day last,
+  Day? first,
+}) async {
+  DateTime local(Day d) => DateTime(d.year, d.month, d.day);
+  final picked = await showSheet<DateTime>(
+    context,
+    (context) => SheetBody(
+      title: AppLocalizations.of(context).pickDay,
+      children: [
+        CalendarDatePicker(
+          initialDate: local(shown),
+          firstDate: local(first ?? Day(2000, 1, 1)),
+          lastDate: local(last),
+          onDateChanged: (d) => Navigator.pop(context, d),
+        ),
+      ],
+    ),
+  );
+  return picked == null ? null : Day.of(picked);
+}
+
 /// Opens the calendar. Unless [last] is given, days after [today] cannot be
 /// picked.
 class DayField extends StatelessWidget {
@@ -700,22 +725,13 @@ class DayField extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () async {
-          DateTime local(Day d) => DateTime(d.year, d.month, d.day);
-          final picked = await showSheet<DateTime>(
+          final picked = await pickDay(
             context,
-            (context) => SheetBody(
-              title: t.pickDay,
-              children: [
-                CalendarDatePicker(
-                  initialDate: local(day ?? today),
-                  firstDate: local(first ?? Day(2000, 1, 1)),
-                  lastDate: local(last ?? today),
-                  onDateChanged: (d) => Navigator.pop(context, d),
-                ),
-              ],
-            ),
+            shown: day ?? today,
+            first: first,
+            last: last ?? today,
           );
-          if (picked != null) onPick(Day.of(picked));
+          if (picked != null) onPick(picked);
         },
         child: InputDecorator(
           decoration: const InputDecoration(),

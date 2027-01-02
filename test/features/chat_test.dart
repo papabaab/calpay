@@ -237,12 +237,12 @@ void main() {
     expect((sent(app, 3)! as Map)['results'], [
       {
         'function': 'getBudgetStatus',
-        'period': 'month',
-        'from': '2026-12-01',
-        'to': '2026-12-25',
         'budgets': [
           {
             'category': 'Transport',
+            'period': 'month',
+            'from': '2026-12-01',
+            'to': '2026-12-25',
             'limit': 50000,
             'used': 54000,
             'left': -4000,

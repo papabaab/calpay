@@ -23,7 +23,8 @@ import 'package:sqlite3/sqlite3.dart' as sql;
 import '../../tool/import_history.dart';
 
 const password = "l'été à Dakar 2026 ";
-final today = Day(2026, 12, 26);
+// The repositories run at the real time here.
+final today = Day.of(DateTime.now());
 
 /// As large as the photo of a receipt.
 final photo = () {
@@ -109,7 +110,7 @@ void main() {
             kind: EntryKind.expense,
             accountId: account,
             amount: i * 100,
-            occurredOn: Day.of(DateTime.now()),
+            occurredOn: today,
             note: 'Reçu n° $i',
           ),
         );
@@ -244,6 +245,7 @@ void main() {
     ),
     (3, ['receipts', 'goal_movements', 'savings_goals']),
     (4, ['receipts']),
+    (5, <String>[]),
   ]) {
     test('a backup of version $version is restored', () async {
       final old = sql.sqlite3.open(saved.path);
@@ -251,6 +253,11 @@ void main() {
       old.execute("PRAGMA key = 'l''été à Dakar 2026 '");
       for (final table in later) {
         old.execute('DROP TABLE $table');
+      }
+      if (version > 1) {
+        for (final column in ['period', 'spent_before']) {
+          old.execute('ALTER TABLE budgets DROP COLUMN $column');
+        }
       }
       old.userVersion = version;
       old.close();
@@ -268,7 +275,10 @@ void main() {
           await db.select(db.savingsGoals).get(),
           hasLength(version < 4 ? 0 : 1),
         );
-        expect(await db.select(db.receipts).get(), isEmpty);
+        expect(
+          await db.select(db.receipts).get(),
+          hasLength(version < 5 ? 0 : 1),
+        );
         await db.close();
       });
     });

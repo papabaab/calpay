@@ -2486,24 +2486,44 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, Budget> {
     ),
   );
   @override
-  late final GeneratedColumnWithTypeConverter<Day, String> fromMonth =
+  late final GeneratedColumnWithTypeConverter<Day, String> startsOn =
       GeneratedColumn<String>(
         'from_month',
         aliasedName,
         false,
         type: DriftSqlType.string,
         requiredDuringInsert: true,
-      ).withConverter<Day>($BudgetsTable.$converterfromMonth);
-  static const VerificationMeta _monthlyLimitMeta = const VerificationMeta(
-    'monthlyLimit',
-  );
+      ).withConverter<Day>($BudgetsTable.$converterstartsOn);
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
   @override
-  late final GeneratedColumn<int> monthlyLimit = GeneratedColumn<int>(
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
     'monthly_limit',
     aliasedName,
     false,
     type: DriftSqlType.int,
     requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<PeriodKind, String> period =
+      GeneratedColumn<String>(
+        'period',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('month'),
+      ).withConverter<PeriodKind>($BudgetsTable.$converterperiod);
+  static const VerificationMeta _spentBeforeMeta = const VerificationMeta(
+    'spentBefore',
+  );
+  @override
+  late final GeneratedColumn<int> spentBefore = GeneratedColumn<int>(
+    'spent_before',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
   );
   @override
   List<GeneratedColumn> get $columns => [
@@ -2512,8 +2532,10 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, Budget> {
     updatedAt,
     deletedAt,
     categoryId,
-    fromMonth,
-    monthlyLimit,
+    startsOn,
+    amount,
+    period,
+    spentBefore,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2558,14 +2580,20 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, Budget> {
     }
     if (data.containsKey('monthly_limit')) {
       context.handle(
-        _monthlyLimitMeta,
-        monthlyLimit.isAcceptableOrUnknown(
-          data['monthly_limit']!,
-          _monthlyLimitMeta,
-        ),
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['monthly_limit']!, _amountMeta),
       );
     } else if (isInserting) {
-      context.missing(_monthlyLimitMeta);
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('spent_before')) {
+      context.handle(
+        _spentBeforeMeta,
+        spentBefore.isAcceptableOrUnknown(
+          data['spent_before']!,
+          _spentBeforeMeta,
+        ),
+      );
     }
     return context;
   }
@@ -2574,7 +2602,7 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, Budget> {
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
   List<Set<GeneratedColumn>> get uniqueKeys => [
-    {categoryId, fromMonth},
+    {categoryId, startsOn},
   ];
   @override
   Budget map(Map<String, dynamic> data, {String? tablePrefix}) {
@@ -2600,15 +2628,25 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, Budget> {
         DriftSqlType.string,
         data['${effectivePrefix}category_id'],
       )!,
-      fromMonth: $BudgetsTable.$converterfromMonth.fromSql(
+      startsOn: $BudgetsTable.$converterstartsOn.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
           data['${effectivePrefix}from_month'],
         )!,
       ),
-      monthlyLimit: attachedDatabase.typeMapping.read(
+      amount: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}monthly_limit'],
+      )!,
+      period: $BudgetsTable.$converterperiod.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}period'],
+        )!,
+      ),
+      spentBefore: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}spent_before'],
       )!,
     );
   }
@@ -2618,7 +2656,9 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, Budget> {
     return $BudgetsTable(attachedDatabase, alias);
   }
 
-  static TypeConverter<Day, String> $converterfromMonth = const DayConverter();
+  static TypeConverter<Day, String> $converterstartsOn = const DayConverter();
+  static JsonTypeConverter2<PeriodKind, String, String> $converterperiod =
+      const EnumNameConverter<PeriodKind>(PeriodKind.values);
 }
 
 class Budget extends DataClass implements Insertable<Budget> {
@@ -2627,16 +2667,22 @@ class Budget extends DataClass implements Insertable<Budget> {
   final DateTime updatedAt;
   final DateTime? deletedAt;
   final String categoryId;
-  final Day fromMonth;
-  final int monthlyLimit;
+  final Day startsOn;
+  final int amount;
+  final PeriodKind period;
+
+  /// Spent before the period that holds [startsOn], and counted in it alone.
+  final int spentBefore;
   const Budget({
     required this.id,
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
     required this.categoryId,
-    required this.fromMonth,
-    required this.monthlyLimit,
+    required this.startsOn,
+    required this.amount,
+    required this.period,
+    required this.spentBefore,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2650,10 +2696,16 @@ class Budget extends DataClass implements Insertable<Budget> {
     map['category_id'] = Variable<String>(categoryId);
     {
       map['from_month'] = Variable<String>(
-        $BudgetsTable.$converterfromMonth.toSql(fromMonth),
+        $BudgetsTable.$converterstartsOn.toSql(startsOn),
       );
     }
-    map['monthly_limit'] = Variable<int>(monthlyLimit);
+    map['monthly_limit'] = Variable<int>(amount);
+    {
+      map['period'] = Variable<String>(
+        $BudgetsTable.$converterperiod.toSql(period),
+      );
+    }
+    map['spent_before'] = Variable<int>(spentBefore);
     return map;
   }
 
@@ -2666,8 +2718,10 @@ class Budget extends DataClass implements Insertable<Budget> {
           ? const Value.absent()
           : Value(deletedAt),
       categoryId: Value(categoryId),
-      fromMonth: Value(fromMonth),
-      monthlyLimit: Value(monthlyLimit),
+      startsOn: Value(startsOn),
+      amount: Value(amount),
+      period: Value(period),
+      spentBefore: Value(spentBefore),
     );
   }
 
@@ -2682,8 +2736,12 @@ class Budget extends DataClass implements Insertable<Budget> {
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
       categoryId: serializer.fromJson<String>(json['categoryId']),
-      fromMonth: serializer.fromJson<Day>(json['fromMonth']),
-      monthlyLimit: serializer.fromJson<int>(json['monthlyLimit']),
+      startsOn: serializer.fromJson<Day>(json['startsOn']),
+      amount: serializer.fromJson<int>(json['amount']),
+      period: $BudgetsTable.$converterperiod.fromJson(
+        serializer.fromJson<String>(json['period']),
+      ),
+      spentBefore: serializer.fromJson<int>(json['spentBefore']),
     );
   }
   @override
@@ -2695,8 +2753,12 @@ class Budget extends DataClass implements Insertable<Budget> {
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
       'categoryId': serializer.toJson<String>(categoryId),
-      'fromMonth': serializer.toJson<Day>(fromMonth),
-      'monthlyLimit': serializer.toJson<int>(monthlyLimit),
+      'startsOn': serializer.toJson<Day>(startsOn),
+      'amount': serializer.toJson<int>(amount),
+      'period': serializer.toJson<String>(
+        $BudgetsTable.$converterperiod.toJson(period),
+      ),
+      'spentBefore': serializer.toJson<int>(spentBefore),
     };
   }
 
@@ -2706,16 +2768,20 @@ class Budget extends DataClass implements Insertable<Budget> {
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
     String? categoryId,
-    Day? fromMonth,
-    int? monthlyLimit,
+    Day? startsOn,
+    int? amount,
+    PeriodKind? period,
+    int? spentBefore,
   }) => Budget(
     id: id ?? this.id,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
     categoryId: categoryId ?? this.categoryId,
-    fromMonth: fromMonth ?? this.fromMonth,
-    monthlyLimit: monthlyLimit ?? this.monthlyLimit,
+    startsOn: startsOn ?? this.startsOn,
+    amount: amount ?? this.amount,
+    period: period ?? this.period,
+    spentBefore: spentBefore ?? this.spentBefore,
   );
   Budget copyWithCompanion(BudgetsCompanion data) {
     return Budget(
@@ -2726,10 +2792,12 @@ class Budget extends DataClass implements Insertable<Budget> {
       categoryId: data.categoryId.present
           ? data.categoryId.value
           : this.categoryId,
-      fromMonth: data.fromMonth.present ? data.fromMonth.value : this.fromMonth,
-      monthlyLimit: data.monthlyLimit.present
-          ? data.monthlyLimit.value
-          : this.monthlyLimit,
+      startsOn: data.startsOn.present ? data.startsOn.value : this.startsOn,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      period: data.period.present ? data.period.value : this.period,
+      spentBefore: data.spentBefore.present
+          ? data.spentBefore.value
+          : this.spentBefore,
     );
   }
 
@@ -2741,8 +2809,10 @@ class Budget extends DataClass implements Insertable<Budget> {
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
           ..write('categoryId: $categoryId, ')
-          ..write('fromMonth: $fromMonth, ')
-          ..write('monthlyLimit: $monthlyLimit')
+          ..write('startsOn: $startsOn, ')
+          ..write('amount: $amount, ')
+          ..write('period: $period, ')
+          ..write('spentBefore: $spentBefore')
           ..write(')'))
         .toString();
   }
@@ -2754,8 +2824,10 @@ class Budget extends DataClass implements Insertable<Budget> {
     updatedAt,
     deletedAt,
     categoryId,
-    fromMonth,
-    monthlyLimit,
+    startsOn,
+    amount,
+    period,
+    spentBefore,
   );
   @override
   bool operator ==(Object other) =>
@@ -2766,8 +2838,10 @@ class Budget extends DataClass implements Insertable<Budget> {
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt &&
           other.categoryId == this.categoryId &&
-          other.fromMonth == this.fromMonth &&
-          other.monthlyLimit == this.monthlyLimit);
+          other.startsOn == this.startsOn &&
+          other.amount == this.amount &&
+          other.period == this.period &&
+          other.spentBefore == this.spentBefore);
 }
 
 class BudgetsCompanion extends UpdateCompanion<Budget> {
@@ -2776,8 +2850,10 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
   final Value<String> categoryId;
-  final Value<Day> fromMonth;
-  final Value<int> monthlyLimit;
+  final Value<Day> startsOn;
+  final Value<int> amount;
+  final Value<PeriodKind> period;
+  final Value<int> spentBefore;
   final Value<int> rowid;
   const BudgetsCompanion({
     this.id = const Value.absent(),
@@ -2785,8 +2861,10 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
     this.categoryId = const Value.absent(),
-    this.fromMonth = const Value.absent(),
-    this.monthlyLimit = const Value.absent(),
+    this.startsOn = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.period = const Value.absent(),
+    this.spentBefore = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   BudgetsCompanion.insert({
@@ -2795,20 +2873,24 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
     required String categoryId,
-    required Day fromMonth,
-    required int monthlyLimit,
+    required Day startsOn,
+    required int amount,
+    this.period = const Value.absent(),
+    this.spentBefore = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : categoryId = Value(categoryId),
-       fromMonth = Value(fromMonth),
-       monthlyLimit = Value(monthlyLimit);
+       startsOn = Value(startsOn),
+       amount = Value(amount);
   static Insertable<Budget> custom({
     Expression<String>? id,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
     Expression<String>? categoryId,
-    Expression<String>? fromMonth,
-    Expression<int>? monthlyLimit,
+    Expression<String>? startsOn,
+    Expression<int>? amount,
+    Expression<String>? period,
+    Expression<int>? spentBefore,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2817,8 +2899,10 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
       if (categoryId != null) 'category_id': categoryId,
-      if (fromMonth != null) 'from_month': fromMonth,
-      if (monthlyLimit != null) 'monthly_limit': monthlyLimit,
+      if (startsOn != null) 'from_month': startsOn,
+      if (amount != null) 'monthly_limit': amount,
+      if (period != null) 'period': period,
+      if (spentBefore != null) 'spent_before': spentBefore,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2829,8 +2913,10 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
     Value<String>? categoryId,
-    Value<Day>? fromMonth,
-    Value<int>? monthlyLimit,
+    Value<Day>? startsOn,
+    Value<int>? amount,
+    Value<PeriodKind>? period,
+    Value<int>? spentBefore,
     Value<int>? rowid,
   }) {
     return BudgetsCompanion(
@@ -2839,8 +2925,10 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
       categoryId: categoryId ?? this.categoryId,
-      fromMonth: fromMonth ?? this.fromMonth,
-      monthlyLimit: monthlyLimit ?? this.monthlyLimit,
+      startsOn: startsOn ?? this.startsOn,
+      amount: amount ?? this.amount,
+      period: period ?? this.period,
+      spentBefore: spentBefore ?? this.spentBefore,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2863,13 +2951,21 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
     if (categoryId.present) {
       map['category_id'] = Variable<String>(categoryId.value);
     }
-    if (fromMonth.present) {
+    if (startsOn.present) {
       map['from_month'] = Variable<String>(
-        $BudgetsTable.$converterfromMonth.toSql(fromMonth.value),
+        $BudgetsTable.$converterstartsOn.toSql(startsOn.value),
       );
     }
-    if (monthlyLimit.present) {
-      map['monthly_limit'] = Variable<int>(monthlyLimit.value);
+    if (amount.present) {
+      map['monthly_limit'] = Variable<int>(amount.value);
+    }
+    if (period.present) {
+      map['period'] = Variable<String>(
+        $BudgetsTable.$converterperiod.toSql(period.value),
+      );
+    }
+    if (spentBefore.present) {
+      map['spent_before'] = Variable<int>(spentBefore.value);
     }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
@@ -2885,8 +2981,10 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
           ..write('categoryId: $categoryId, ')
-          ..write('fromMonth: $fromMonth, ')
-          ..write('monthlyLimit: $monthlyLimit, ')
+          ..write('startsOn: $startsOn, ')
+          ..write('amount: $amount, ')
+          ..write('period: $period, ')
+          ..write('spentBefore: $spentBefore, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -8380,8 +8478,10 @@ typedef $$BudgetsTableCreateCompanionBuilder =
       Value<DateTime> updatedAt,
       Value<DateTime?> deletedAt,
       required String categoryId,
-      required Day fromMonth,
-      required int monthlyLimit,
+      required Day startsOn,
+      required int amount,
+      Value<PeriodKind> period,
+      Value<int> spentBefore,
       Value<int> rowid,
     });
 typedef $$BudgetsTableUpdateCompanionBuilder =
@@ -8391,8 +8491,10 @@ typedef $$BudgetsTableUpdateCompanionBuilder =
       Value<DateTime> updatedAt,
       Value<DateTime?> deletedAt,
       Value<String> categoryId,
-      Value<Day> fromMonth,
-      Value<int> monthlyLimit,
+      Value<Day> startsOn,
+      Value<int> amount,
+      Value<PeriodKind> period,
+      Value<int> spentBefore,
       Value<int> rowid,
     });
 
@@ -8447,14 +8549,25 @@ class $$BudgetsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnWithTypeConverterFilters<Day, Day, String> get fromMonth =>
+  ColumnWithTypeConverterFilters<Day, Day, String> get startsOn =>
       $composableBuilder(
-        column: $table.fromMonth,
+        column: $table.startsOn,
         builder: (column) => ColumnWithTypeConverterFilters(column),
       );
 
-  ColumnFilters<int> get monthlyLimit => $composableBuilder(
-    column: $table.monthlyLimit,
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<PeriodKind, PeriodKind, String> get period =>
+      $composableBuilder(
+        column: $table.period,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<int> get spentBefore => $composableBuilder(
+    column: $table.spentBefore,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8511,13 +8624,23 @@ class $$BudgetsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get fromMonth => $composableBuilder(
-    column: $table.fromMonth,
+  ColumnOrderings<String> get startsOn => $composableBuilder(
+    column: $table.startsOn,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get monthlyLimit => $composableBuilder(
-    column: $table.monthlyLimit,
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get period => $composableBuilder(
+    column: $table.period,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get spentBefore => $composableBuilder(
+    column: $table.spentBefore,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -8566,11 +8689,17 @@ class $$BudgetsTableAnnotationComposer
   GeneratedColumn<DateTime> get deletedAt =>
       $composableBuilder(column: $table.deletedAt, builder: (column) => column);
 
-  GeneratedColumnWithTypeConverter<Day, String> get fromMonth =>
-      $composableBuilder(column: $table.fromMonth, builder: (column) => column);
+  GeneratedColumnWithTypeConverter<Day, String> get startsOn =>
+      $composableBuilder(column: $table.startsOn, builder: (column) => column);
 
-  GeneratedColumn<int> get monthlyLimit => $composableBuilder(
-    column: $table.monthlyLimit,
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<PeriodKind, String> get period =>
+      $composableBuilder(column: $table.period, builder: (column) => column);
+
+  GeneratedColumn<int> get spentBefore => $composableBuilder(
+    column: $table.spentBefore,
     builder: (column) => column,
   );
 
@@ -8631,8 +8760,10 @@ class $$BudgetsTableTableManager
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
                 Value<String> categoryId = const Value.absent(),
-                Value<Day> fromMonth = const Value.absent(),
-                Value<int> monthlyLimit = const Value.absent(),
+                Value<Day> startsOn = const Value.absent(),
+                Value<int> amount = const Value.absent(),
+                Value<PeriodKind> period = const Value.absent(),
+                Value<int> spentBefore = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BudgetsCompanion(
                 id: id,
@@ -8640,8 +8771,10 @@ class $$BudgetsTableTableManager
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
                 categoryId: categoryId,
-                fromMonth: fromMonth,
-                monthlyLimit: monthlyLimit,
+                startsOn: startsOn,
+                amount: amount,
+                period: period,
+                spentBefore: spentBefore,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -8651,8 +8784,10 @@ class $$BudgetsTableTableManager
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
                 required String categoryId,
-                required Day fromMonth,
-                required int monthlyLimit,
+                required Day startsOn,
+                required int amount,
+                Value<PeriodKind> period = const Value.absent(),
+                Value<int> spentBefore = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BudgetsCompanion.insert(
                 id: id,
@@ -8660,8 +8795,10 @@ class $$BudgetsTableTableManager
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
                 categoryId: categoryId,
-                fromMonth: fromMonth,
-                monthlyLimit: monthlyLimit,
+                startsOn: startsOn,
+                amount: amount,
+                period: period,
+                spentBefore: spentBefore,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

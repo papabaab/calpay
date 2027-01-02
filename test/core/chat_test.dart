@@ -136,6 +136,9 @@ void main() {
         date: '2026-12-01',
         category: ['Transport'],
       ),
+      // Periods of budgets only.
+      call('getCashflow', period: 'quarter', date: '2026-10-01'),
+      call('getCashflow', period: 'halfYear', date: '2026-07-01'),
       call('getBudgetStatus', period: 'year', date: '2026-12-01'),
       call('getBudgetStatus', period: 'month'),
       // Today's balances would pass for those of November.

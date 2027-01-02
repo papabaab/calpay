@@ -44,6 +44,9 @@ String formatPeriod(Period p, String locale) => switch (p.kind) {
     '${DateFormat.MMMd(locale).format(p.first.utc)} \u2013 '
         '${DateFormat.yMMMd(locale).format(p.last.utc)}',
   PeriodKind.month => formatMonth(p.first, locale),
+  PeriodKind.quarter || PeriodKind.halfYear =>
+    '${_capital(DateFormat.MMMM(locale).format(p.first.utc))} \u2013 '
+        '${formatMonthInside(p.last, locale)}',
   PeriodKind.year => '${p.first.year}',
 };
 
@@ -53,6 +56,8 @@ String formatBar(Period p, String locale) => switch (p.kind) {
   PeriodKind.week =>
     p.first == p.last ? '${p.first.day}' : '${p.first.day}\u2013${p.last.day}',
   PeriodKind.month => _capital(DateFormat('LLLLL', locale).format(p.first.utc)),
+  // Never a bar.
+  PeriodKind.quarter || PeriodKind.halfYear => formatPeriod(p, locale),
   PeriodKind.year => '${p.first.year}',
 };
 

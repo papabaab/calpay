@@ -103,16 +103,23 @@ class EntrySplits extends Table with Record {
   List<String> get customConstraints => ['CHECK (amount > 0)'];
 }
 
-/// Applies from its month until the next one of the same category. Zero: no
-/// budget from that month on.
+/// Applies from its day until the next one of the same category, and comes back
+/// every [period]. Zero: no budget from that day on. Two columns keep the name
+/// they had when every budget was monthly.
 class Budgets extends Table with Record {
   late final categoryId = text().references(Categories, #id)();
-  late final fromMonth = text().map(const DayConverter())();
-  late final monthlyLimit = integer()();
+  late final startsOn = text().named('from_month').map(const DayConverter())();
+  late final amount = integer().named('monthly_limit')();
+  late final period = textEnum<PeriodKind>().withDefault(
+    const Constant('month'),
+  )();
+
+  /// Spent before the period that holds [startsOn], and counted in it alone.
+  late final spentBefore = integer().withDefault(const Constant(0))();
 
   @override
   List<Set<Column>> get uniqueKeys => [
-    {categoryId, fromMonth},
+    {categoryId, startsOn},
   ];
 
   @override
@@ -230,7 +237,7 @@ class AppDatabase extends _$AppDatabase {
 
   final Future<void> Function(AppDatabase db)? onFirstOpen;
 
-  static const currentVersion = 5;
+  static const currentVersion = 6;
 
   @override
   int get schemaVersion => currentVersion;
@@ -253,6 +260,22 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(goalMovements);
       }
       if (from < 5) await m.createTable(receipts);
+      if (from < 6) {
+        // Already there when the table has just been created, or when an
+        // upgrade stopped before its end.
+        final there = {
+          for (final c in await customSelect(
+            'PRAGMA table_info(budgets)',
+          ).get())
+            c.read<String>('name'),
+        };
+        for (final column in <GeneratedColumn>[
+          budgets.period,
+          budgets.spentBefore,
+        ]) {
+          if (!there.contains(column.name)) await m.addColumn(budgets, column);
+        }
+      }
     },
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );

@@ -1,4 +1,5 @@
 import 'package:calpay/core/db/database.dart';
+import 'package:calpay/core/money/period.dart';
 import 'package:drift/native.dart';
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,14 +52,28 @@ INSERT INTO budgets (id, created_at, updated_at, category_id, from_month, monthl
   VALUES ('b', '2026-12-02T00:00:00.000Z', '2026-12-02T00:00:00.000Z', 'food', '2026-12-01', 900);
 ''');
     String rows() => [
-      for (final t in ['entries', 'entry_splits', 'budgets'])
+      for (final t in ['entries', 'entry_splits'])
         old.rawDatabase.select('SELECT * FROM $t'),
+      old.rawDatabase.select(
+        'SELECT id, category_id, from_month, monthly_limit FROM budgets',
+      ),
     ].toString();
     final before = rows();
     final db = AppDatabase(old.newConnection());
     await verifier.migrateAndValidate(db, AppDatabase.currentVersion);
     expect(rows(), before);
-    expect(await db.select(db.budgets).get(), hasLength(1));
+    final budget = await db.select(db.budgets).getSingle();
+    expect((budget.period, budget.spentBefore), (PeriodKind.month, 0));
+    await db.close();
+  });
+
+  test('version 5 stopped after the first new column runs again', () async {
+    final old = await verifier.schemaAt(5);
+    old.rawDatabase.execute(
+      "ALTER TABLE budgets ADD COLUMN period TEXT NOT NULL DEFAULT 'month'",
+    );
+    final db = AppDatabase(old.newConnection());
+    await verifier.migrateAndValidate(db, AppDatabase.currentVersion);
     await db.close();
   });
 

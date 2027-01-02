@@ -9,6 +9,7 @@ import '../../core/data/budget_repository.dart';
 import '../../core/data/providers.dart';
 import '../../core/money/format.dart';
 import '../../core/money/money.dart';
+import '../../core/money/period.dart';
 import '../../l10n/app_localizations.dart';
 import 'goals.dart';
 import 'recurring.dart';
@@ -35,7 +36,7 @@ String _left(BudgetStatus b, AppLocalizations t) => switch (b.left) {
   _ => t.budgetLeft(formatNumber(b.left, t.localeName)),
 };
 
-/// What waits for an answer, what comes next, the budgets of the month and the
+/// What waits for an answer, what comes next, the budgets under way and the
 /// savings goals.
 class PlanPage extends ConsumerWidget {
   const PlanPage({super.key});
@@ -48,7 +49,6 @@ class PlanPage extends ConsumerWidget {
     final pending = ref.watch(pendingProvider);
     final rules = ref.watch(rulesProvider);
     final goals = ref.watch(goalsProvider);
-    final today = ref.watch(todayProvider);
     final all = budgets.value ?? const <BudgetStatus>[];
     // The closest to its limit first.
     final set = all.where((b) => b.limit > 0).toList()
@@ -96,7 +96,7 @@ class PlanPage extends ConsumerWidget {
           for (final r in rules.requireValue) UpcomingRow(r),
           add(t.addRecurring, '/recurring'),
           const SizedBox(height: 16),
-          title(t.budgetsOf(formatMonth(today, t.localeName))),
+          title(t.budgets),
           if (set.isEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 4),
@@ -163,6 +163,14 @@ class _Budget extends StatelessWidget {
                   ),
                 ],
               ),
+              Text(
+                [
+                  formatPeriod(b.period, t.localeName),
+                  if (b.before > 0)
+                    t.budgetWithBefore(formatNumber(b.before, t.localeName)),
+                ].join(' \u00b7 '),
+                style: text.bodySmall,
+              ),
               const SizedBox(height: 6),
               ProgressBar(b.spent, of: b.limit, highlight: near),
               const SizedBox(height: 6),
@@ -192,28 +200,107 @@ class _Sheet extends ConsumerStatefulWidget {
 
 class _SheetState extends ConsumerState<_Sheet> {
   late final _repository = ref.read(budgetRepositoryProvider);
-  late final _average = _repository.average(widget.budget.id);
+  // A removed budget keeps its period: a new one starts again by month.
+  late PeriodKind _kind = widget.budget.limit == 0
+      ? PeriodKind.month
+      : widget.budget.period.kind;
+  late Future<({int amount, int count})?> _average = _readAverage();
   late final _limit = TextEditingController(
     text: widget.budget.limit == 0 ? '' : formatTyped(widget.budget.limit),
   );
-  String? _error;
+  late final _before = TextEditingController(
+    text: widget.budget.before == 0 ? '' : formatTyped(widget.budget.before),
+  );
+
+  /// The day picked to fill [_before]. Null: typed by hand, or nothing.
+  Day? _since;
+  String? _limitError;
+  String? _beforeError;
+  String? _problem;
+
+  Future<({int amount, int count})?> _readAverage() =>
+      _repository.average(widget.budget.id, _kind);
+
+  Period get _period => Period.containing(_kind, ref.read(todayProvider));
 
   @override
   void dispose() {
     _limit.dispose();
+    _before.dispose();
     super.dispose();
   }
 
-  Future<void> _save(int? limit) async {
-    final t = AppLocalizations.of(context);
-    if (limit == null) {
-      setState(() => _error = t.invalidBudget);
-      return;
-    }
+  void _pickKind(String name) {
+    final kind = PeriodKind.values.byName(name);
+    if (kind == _kind) return;
+    setState(() {
+      _kind = kind;
+      _average = _readAverage();
+      _beforeError = null;
+      // What came before one period can be inside the other: counted twice.
+      _before.clear();
+    });
+    final since = _since;
+    if (since != null) _fill(since);
+  }
+
+  Future<void> _pickSince() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final last = _period.first.plusDays(-1);
+    final since = await pickDay(context, shown: _since ?? last, last: last);
+    if (since != null && mounted) await _fill(since);
+  }
+
+  /// Takes what was spent from [since] until the period.
+  Future<void> _fill(Day since) async {
+    final kind = _kind;
+    if (!since.isBefore(_period.first)) return setState(() => _since = null);
+    setState(() => _since = since);
     try {
-      await _repository.set(widget.budget.id, limit);
+      final spent = await _repository.spentBefore(
+        widget.budget.id,
+        kind,
+        since,
+      );
+      // Changed meanwhile: another answer is on its way, or none is wanted.
+      if (!mounted || kind != _kind || since != _since) return;
+      setState(() {
+        _beforeError = null;
+        _before.text = formatTyped(spent);
+      });
     } catch (_) {
-      if (mounted) setState(() => _error = t.saveProblem);
+      if (!mounted) return;
+      setState(() {
+        _since = null;
+        _beforeError = AppLocalizations.of(context).loadFailed;
+      });
+    }
+  }
+
+  Future<void> _save() async {
+    final t = AppLocalizations.of(context);
+    final limit = parseAmount(_limit.text, Currency.xof);
+    final before = _before.text.trim().isEmpty ? 0 : parseBalance(_before.text);
+    setState(() {
+      _limitError = limit == null ? t.invalidBudget : null;
+      _beforeError = before == null || before < 0 ? t.invalidBudget : null;
+    });
+    if (limit == null || _beforeError != null) return;
+    await _set(limit, before!);
+  }
+
+  Future<void> _set(int limit, [int before = 0]) async {
+    try {
+      await _repository.set(
+        widget.budget.id,
+        limit,
+        period: _kind,
+        before: before,
+      );
+    } catch (_) {
+      if (mounted) {
+        setState(() => _problem = AppLocalizations.of(context).saveProblem);
+      }
       return;
     }
     if (mounted) Navigator.pop(context);
@@ -222,19 +309,15 @@ class _SheetState extends ConsumerState<_Sheet> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
+    final small = Theme.of(context).textTheme.bodySmall;
     final exists = widget.budget.limit > 0;
+    final period = formatPeriod(_period, t.localeName);
     return SheetBody(
       title: widget.budget.name,
       actions: [
-        FilledButton(
-          onPressed: () => _save(parseAmount(_limit.text, Currency.xof)),
-          child: Text(t.save),
-        ),
+        FilledButton(onPressed: _save, child: Text(t.save)),
         if (exists)
-          OutlinedButton(
-            onPressed: () => _save(0),
-            child: Text(t.removeBudget),
-          ),
+          OutlinedButton(onPressed: () => _set(0), child: Text(t.removeBudget)),
         OutlinedButton(
           onPressed: () => Navigator.pop(context),
           child: Text(t.cancel),
@@ -242,22 +325,70 @@ class _SheetState extends ConsumerState<_Sheet> {
       ],
       children: [
         Labeled(
-          t.monthlyBudget,
-          child: AmountField(_limit, autofocus: !exists, error: _error),
+          t.period,
+          child: Picker(
+            items: [
+              (id: PeriodKind.week.name, name: t.week),
+              (id: PeriodKind.month.name, name: t.month),
+              (id: PeriodKind.quarter.name, name: t.quarter),
+              (id: PeriodKind.halfYear.name, name: t.halfYear),
+              (id: PeriodKind.year.name, name: t.year),
+            ],
+            selected: _kind.name,
+            onPick: _pickKind,
+          ),
+        ),
+        Labeled(
+          t.budgetAmount(period),
+          child: AmountField(_limit, autofocus: !exists, error: _limitError),
         ),
         FutureBuilder(
           future: _average,
           builder: (_, average) => switch (average.data) {
-            (:final amount, :final months)? => Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+            (:final amount, :final count)? => Padding(
+              padding: const EdgeInsets.only(bottom: 14),
               child: Text(
-                t.averageSpent(formatFcfa(amount, t.localeName), months),
+                t.averageSpent(
+                  _kind.name,
+                  formatFcfa(amount, t.localeName),
+                  count,
+                ),
               ),
             ),
             null => const SizedBox.shrink(),
           },
         ),
-        Text(t.budgetFrom, style: Theme.of(context).textTheme.bodySmall),
+        Labeled(
+          t.spentBefore,
+          child: AmountField(
+            _before,
+            error: _beforeError,
+            onChanged: () => setState(() => _since = null),
+          ),
+        ),
+        if (_since case final since?)
+          Text(
+            t.spentSince(
+              formatShortDay(since, t.localeName),
+              formatShortDay(_period.first.plusDays(-1), t.localeName),
+            ),
+          ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: _pickSince,
+            style: TextButton.styleFrom(padding: EdgeInsets.zero),
+            icon: const Icon(Icons.calendar_today_rounded, size: 20),
+            label: Text(t.takeSince),
+          ),
+        ),
+        Text(t.spentBeforeHelp(period), style: small),
+        const SizedBox(height: 10),
+        Text(t.budgetFrom, style: small),
+        if (_problem case final p?) ...[
+          const SizedBox(height: 10),
+          ProblemText(p),
+        ],
       ],
     );
   }

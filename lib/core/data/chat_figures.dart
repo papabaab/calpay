@@ -85,10 +85,15 @@ class BudgetsResult extends ChatResult {
 
   @override
   Map<String, Object?> toJson(Day today) => {
-    ..._dates(month, today),
     'budgets': [
       for (final b in budgets)
-        {'category': b.name, 'limit': b.limit, 'used': b.spent, 'left': b.left},
+        {
+          'category': b.name,
+          ..._dates(b.period, today),
+          'limit': b.limit,
+          'used': b.spent,
+          'left': b.left,
+        },
     ],
   };
 }
@@ -172,7 +177,7 @@ class ChatFigures {
           goals.fold(0, (sum, g) => sum + g.saved),
         );
       case ChatFunction.getBudgetStatus:
-        final all = await _budgets.watchMonth(period!.first).first;
+        final all = await _budgets.watchIn(period!).first;
         return BudgetsResult(period, [
           for (final b in all)
             if (b.limit > 0 && (category == null || b.name == category)) b,

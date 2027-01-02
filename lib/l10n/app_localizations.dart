@@ -1385,7 +1385,7 @@ abstract class AppLocalizations {
   /// No description provided for @noBudgets.
   ///
   /// In fr, this message translates to:
-  /// **'Aucun budget pour l’instant. Touchez une catégorie pour fixer un montant par mois.'**
+  /// **'Aucun budget pour l’instant. Touchez une catégorie pour fixer un montant.'**
   String get noBudgets;
 
   /// No description provided for @withoutBudget.
@@ -1393,12 +1393,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Sans budget'**
   String get withoutBudget;
-
-  /// No description provided for @monthlyBudget.
-  ///
-  /// In fr, this message translates to:
-  /// **'Budget par mois, en FCFA'**
-  String get monthlyBudget;
 
   /// No description provided for @invalidBudget.
   ///
@@ -1409,13 +1403,13 @@ abstract class AppLocalizations {
   /// No description provided for @averageSpent.
   ///
   /// In fr, this message translates to:
-  /// **'Dépense moyenne par mois : {amount} (mois comptés : {months}).'**
-  String averageSpent(String amount, int months);
+  /// **'Dépense moyenne {period, select, week{par semaine} quarter{par trimestre} halfYear{par semestre} year{par an} other{par mois}} : {amount} (périodes comptées : {count}).'**
+  String averageSpent(String period, String amount, int count);
 
   /// No description provided for @budgetFrom.
   ///
   /// In fr, this message translates to:
-  /// **'Ce montant vaut dès ce mois-ci. Les mois passés ne changent pas.'**
+  /// **'Ce budget revient à chaque période. Les périodes passées ne changent pas.'**
   String get budgetFrom;
 
   /// No description provided for @removeBudget.
@@ -2426,12 +2420,6 @@ abstract class AppLocalizations {
   /// **'C’est enregistré.'**
   String get chatSaved;
 
-  /// No description provided for @budgetsOf.
-  ///
-  /// In fr, this message translates to:
-  /// **'Budgets : {month}'**
-  String budgetsOf(String month);
-
   /// No description provided for @begin.
   ///
   /// In fr, this message translates to:
@@ -2509,6 +2497,60 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Retirer {name}'**
   String removeAccount(String name);
+
+  /// No description provided for @budgets.
+  ///
+  /// In fr, this message translates to:
+  /// **'Budgets'**
+  String get budgets;
+
+  /// No description provided for @quarter.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trimestre'**
+  String get quarter;
+
+  /// No description provided for @halfYear.
+  ///
+  /// In fr, this message translates to:
+  /// **'Semestre'**
+  String get halfYear;
+
+  /// No description provided for @budgetAmount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Budget en FCFA, {period}'**
+  String budgetAmount(String period);
+
+  /// No description provided for @spentBefore.
+  ///
+  /// In fr, this message translates to:
+  /// **'Déjà dépensé avant (facultatif)'**
+  String get spentBefore;
+
+  /// No description provided for @takeSince.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reprendre depuis une date'**
+  String get takeSince;
+
+  /// No description provided for @spentSince.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dépensé du {first} au {last}.'**
+  String spentSince(String first, String last);
+
+  /// No description provided for @spentBeforeHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une dépense faite plus tôt, mais prévue pour cette période. Elle compte une seule fois dans ce budget ({period}), et reste à sa date dans Cashflow.'**
+  String spentBeforeHelp(String period);
+
+  /// No description provided for @budgetWithBefore.
+  ///
+  /// In fr, this message translates to:
+  /// **'dont {amount} dépensés avant'**
+  String budgetWithBefore(String amount);
 }
 
 class _AppLocalizationsDelegate

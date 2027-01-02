@@ -49,7 +49,7 @@ void main() {
         ),
       );
   Future<BudgetStatus> status(String name, [Day? day]) async =>
-      (await budgets.watchMonth(day ?? Day.of(now)).first).singleWhere(
+      (await budgets.watch(day ?? Day.of(now)).first).singleWhere(
         (b) => b.name == name,
       );
   Future<List<(String, int)>> reached() async => [
@@ -66,7 +66,7 @@ void main() {
     now = DateTime(2026, 8, 15);
     await budgets.set(food, 0);
     Future<int> limit(int month) async =>
-        (await status('Alimentation', Day(2026, month, 28))).limit;
+        (await status('Alimentation', Day(2026, month + 1, 0))).limit;
     expect(
       [
         for (final m in [2, 3, 4, 5, 7, 8, 12]) await limit(m),
@@ -158,7 +158,7 @@ void main() {
         occurredOn: Day.of(now),
       ),
     );
-    final all = await budgets.watchMonth(Day.of(now)).first;
+    final all = await budgets.watch(Day.of(now)).first;
     expect(
       {
         for (final b in all)
@@ -174,7 +174,7 @@ void main() {
       true,
     );
     expect(
-      (await budgets.watchMonth(Day.of(now)).first).map((b) => b.name),
+      (await budgets.watch(Day.of(now)).first).map((b) => b.name),
       isNot(contains('Transport')),
     );
   });
@@ -185,11 +185,136 @@ void main() {
     await spend(999); // this month is not over: not counted
     expect(await budgets.average(food), isNull);
     await spend(100, day: Day(2026, 11, 30));
-    expect(await budgets.average(food), (amount: 100, months: 1));
+    expect(await budgets.average(food), (amount: 100, count: 1));
     await spend(101, day: Day(2026, 9, 1));
-    expect(await budgets.average(food), (amount: 67, months: 3)); // 201 / 3
+    expect(await budgets.average(food), (amount: 67, count: 3)); // 201 / 3
     await spend(5000, day: Day(2026, 5, 31)); // too old, but gives six months
-    expect(await budgets.average(food), (amount: 34, months: 6)); // 33.5
+    expect(await budgets.average(food), (amount: 34, count: 6)); // 33.5
     expect(await budgets.average(category['Loisirs']!), isNull);
+  });
+
+  test('what was spent before counts once, in the period under way', () async {
+    final food = category['Alimentation']!;
+    now = DateTime(2027, 1, 2);
+    await spend(40, day: Day(2026, 12, 28));
+    await spend(500, day: Day(2026, 12, 29));
+    await spend(70, day: Day(2026, 12, 31));
+    await spend(9, on: 'Transport', day: Day(2026, 12, 31));
+    final since = await budgets.spentBefore(
+      food,
+      PeriodKind.month,
+      Day(2026, 12, 29),
+    );
+    expect(since, 570);
+    await spend(1000); // in January: counted by itself
+    expect(
+      await budgets.spentBefore(food, PeriodKind.month, Day(2026, 12, 29)),
+      570,
+    );
+    await budgets.set(food, 2000, before: since);
+    final january = await status('Alimentation');
+    expect((january.spent, january.before, january.left), (1570, 570, 430));
+    // A new amount in the same month, a few days later.
+    now = DateTime(2027, 1, 20);
+    await budgets.set(food, 3000, before: january.before);
+    expect((await status('Alimentation')).spent, 1570);
+    // December, seen from January, and February: untouched.
+    final december = await budgets
+        .watchIn(Period.containing(PeriodKind.month, Day(2026, 12, 5)))
+        .first;
+    expect(december.firstWhere((b) => b.id == food).spent, 610);
+    now = DateTime(2027, 2, 1);
+    final february = await status('Alimentation');
+    expect((february.limit, february.spent, february.before), (3000, 0, 0));
+    expect(() => budgets.set(food, 1, before: -1), throwsArgumentError);
+    expect(
+      () => budgets.set(food, 1, period: PeriodKind.day),
+      throwsArgumentError,
+    );
+  });
+
+  test('a budget lasts from a week to a year', () async {
+    final food = category['Alimentation']!;
+    now = DateTime(2026, 11, 1);
+    await budgets.set(food, 900); // by month
+    now = DateTime(2027, 1, 2); // a Saturday
+    for (final (i, day) in [
+      Day(2026, 12, 27), // the Sunday before
+      Day(2026, 12, 28),
+      Day(2027, 1, 1),
+    ].indexed) {
+      await spend([1, 10, 100][i], day: day);
+    }
+    Future<(String, String, int)> now_() async {
+      final b = await status('Alimentation');
+      return (b.period.first.iso, b.period.last.iso, b.spent);
+    }
+
+    // The week started before the month of the budget it replaces.
+    await budgets.set(food, 50, period: PeriodKind.week);
+    expect(await now_(), ('2026-12-28', '2027-01-03', 110));
+    await budgets.set(food, 50, period: PeriodKind.month);
+    expect(await now_(), ('2027-01-01', '2027-01-31', 100));
+    now = DateTime(2027, 8, 31);
+    await spend(1000);
+    for (final (kind, first, last, spent) in [
+      (PeriodKind.quarter, '2027-07-01', '2027-09-30', 1000),
+      (PeriodKind.halfYear, '2027-07-01', '2027-12-31', 1000),
+      (PeriodKind.year, '2027-01-01', '2027-12-31', 1100),
+    ]) {
+      await budgets.set(food, 50, period: kind);
+      expect(await now_(), (first, last, spent));
+    }
+    // November still has its budget by month.
+    final november = await budgets
+        .watchIn(Period.containing(PeriodKind.month, Day(2026, 11, 2)))
+        .first;
+    final old = november.firstWhere((b) => b.id == food);
+    expect((old.limit, old.period.kind), (900, PeriodKind.month));
+  });
+
+  test('each budget is told once per period of its own', () async {
+    now = DateTime(2027, 1, 6);
+    await budgets.set(category['Alimentation']!, 1000, period: PeriodKind.week);
+    await budgets.set(category['Loisirs']!, 1000, period: PeriodKind.year);
+    await spend(800);
+    await spend(800, on: 'Loisirs');
+    expect(await reached(), [('Alimentation', 80), ('Loisirs', 80)]);
+    now = DateTime(2027, 1, 12); // another week
+    await spend(800);
+    expect(await reached(), [('Alimentation', 80)]);
+    now = DateTime(2027, 2, 9); // another month, the same year
+    expect(await reached(), isEmpty);
+    await spend(200, on: 'Loisirs');
+    expect(await reached(), [('Loisirs', 100)]);
+  });
+
+  test('what version 19 had told is not told again', () async {
+    final food = category['Alimentation']!;
+    await budgets.set(food, 1000);
+    await spend(800);
+    await db.customStatement(
+      "INSERT OR REPLACE INTO settings (key, value) VALUES ('budget_levels', ?)",
+      ['{"month":"2026-12-01","levels":{"$food":80}}'],
+    );
+    expect(await reached(), isEmpty);
+    await spend(200);
+    expect(await reached(), [('Alimentation', 100)]);
+  });
+
+  test('average by week and by year', () async {
+    final food = category['Alimentation']!;
+    await db.customStatement("UPDATE accounts SET opened_on = '2024-01-01'");
+    now = DateTime(2027, 1, 2);
+    await spend(70, day: Day(2026, 12, 27));
+    await spend(30, day: Day(2026, 12, 14));
+    expect(await budgets.average(food, PeriodKind.week), (
+      amount: 50,
+      count: 2,
+    ));
+    expect(await budgets.average(food, PeriodKind.year), (
+      amount: 100,
+      count: 1,
+    ));
   });
 }
